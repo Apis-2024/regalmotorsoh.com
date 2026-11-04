@@ -1,0 +1,9 @@
+<script setup>
+import {computed} from 'vue';
+import {Link, usePage} from '@inertiajs/vue3';
+import SeoHead from '@/Components/SeoHead.vue';
+import TeamSection from '@/Components/TeamSection.vue';
+import Icon from '@/Components/Icon.vue';
+const site = computed(() => usePage().props.site || {});
+</script>
+<template><SeoHead title="About Dano's 209 Auto Sales" :description="`Learn more about Dano's 209 Auto Sales in ${site.city}, ${site.state}.`" /><section class="bg-ink py-20 text-white"><div class="site-container max-w-5xl"><p class="eyebrow text-brand-light">About us</p><h1 class="mt-4 heading-xl">A local place to start your vehicle search.</h1><p class="mt-6 max-w-3xl text-lg leading-8 text-white/70">Dano’s 209 Auto Sales is located on US-209 in Port Jervis, New York. Our website is built to make it easy to explore available vehicles, review the details, and reach out when you are ready.</p></div></section><section class="site-section"><div class="site-container grid gap-8 md:grid-cols-3"><article v-for="item in [['Browse online','Explore current listings, photos, specifications, and pricing.'],['Ask questions','Connect directly when you want more information.'],['Plan your visit','Find directions and contact details in one place.']]" :key="item[0]" class="rounded-2xl border border-border bg-white p-7"><p class="eyebrow">Dano’s 209</p><h2 class="mt-3 text-2xl font-bold">{{ item[0] }}</h2><p class="mt-3 leading-7 text-text-muted">{{ item[1] }}</p></article></div></section><TeamSection :members="site.team || []" /><section class="bg-surface-muted py-16"><div class="site-container flex flex-wrap items-center justify-between gap-6"><div><p class="eyebrow">Ready when you are</p><h2 class="mt-3 text-3xl font-bold">See what’s available today.</h2></div><Link href="/inventory" class="btn-primary">Browse Inventory <Icon name="arrow-right" /></Link></div></section></template>

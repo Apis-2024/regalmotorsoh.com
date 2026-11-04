@@ -5,6 +5,7 @@ import {useLeadForm, newSubmissionId} from '@/Composables/useLeadForm';
 import {computed} from 'vue';
 import Icon from '@/Components/Icon.vue';
 import LeadFormProtection from '@/Components/LeadFormProtection.vue';
+import TradeInForm from '@/Components/TradeInForm.vue';
 
 const props = defineProps({open: Boolean, context: {type: Object, default: () => ({})}});
 const site = computed(() => usePage().props.site || {});
@@ -14,6 +15,9 @@ const closeButton = ref(null);
 const successHeading = ref(null);
 const previousFocus = ref(null);
 const success = ref(false);
+const tradeProcessing = ref(false);
+const isTradeIn = computed(() => props.context.type === 'trade-in');
+const processing = computed(() => form.processing || tradeProcessing.value);
 const form = useLeadForm({
     first_name: '',
     last_name: '',
@@ -22,16 +26,18 @@ const form = useLeadForm({
     message: '',
     vehicle_id: null,
     source: 'contact',
-    subject: ''
+    subject: '',
+    vehicle_interest: '',
+    vehicle_reference: ''
 });
-const close = () => emit('close');
+const close = () => { if (!processing.value) emit('close'); };
 const hasDraft = computed(() => ['first_name', 'last_name', 'email', 'phone', 'message'].some((key) => Boolean(form[key])));
-const closeBackdrop = () => { if (!hasDraft.value && !form.processing) close(); };
+const closeBackdrop = () => { if (!isTradeIn.value && !hasDraft.value && !processing.value) close(); };
 let draftContext = null;
-const focusable = () => [...(dialog.value?.querySelectorAll('button, input, textarea, [href]') || [])].filter((node) => !node.disabled && node.tabIndex >= 0 && node.getClientRects().length);
+const focusable = () => [...(dialog.value?.querySelectorAll('button, input, select, textarea, [href]') || [])].filter((node) => !node.disabled && node.tabIndex >= 0 && node.getClientRects().length);
 const keydown = (event) => {
     if (!props.open) return;
-    if (event.key === 'Escape' && !form.processing) {
+    if (event.key === 'Escape' && !processing.value) {
         event.preventDefault();
         close();
     }
@@ -50,7 +56,7 @@ watch(() => [props.open, props.context], async ([open]) => {
     if (open) {
         previousFocus.value = document.activeElement;
         success.value = false;
-        const contextKey = `${props.context?.vehicle?.id || ''}:${props.context?.subject || ''}`;
+        const contextKey = `${props.context?.type || ''}:${props.context?.vehicle?.id || ''}:${props.context?.subject || ''}`;
         if (contextKey !== draftContext) {
             form.reset();
             form.submission_id = newSubmissionId();
@@ -90,15 +96,16 @@ onBeforeUnmount(() => {
                     <div><p class="eyebrow">
                         {{ context.vehicle ? 'Vehicle inquiry' : `${site.name} · ${site.city}, ${site.state}` }}</p>
                         <h2 id="contact-modal-title" class="mt-2 text-2xl font-bold">
-                            {{ context.vehicle ? 'Ask About This Vehicle' : (context.subject || 'Contact Us') }}</h2>
+                            {{ isTradeIn ? 'Trade-In Request' : context.vehicle ? 'Ask About This Vehicle' : (context.subject || 'Contact Us') }}</h2>
                         <p v-if="context.vehicle" class="mt-2 text-sm text-text-muted">Interested in:
                             {{ context.vehicle.name }}</p>
                         <p v-if="context.vehicle?.stock_number" class="mt-1 text-sm font-semibold">Stock # {{ context.vehicle.stock_number }}</p></div>
-                    <button ref="closeButton" :disabled="form.processing" type="button" class="icon-close shrink-0" aria-label="Close contact form"
+                    <button ref="closeButton" :disabled="processing" type="button" class="icon-close shrink-0" aria-label="Close contact form"
                             @click="close">×
                     </button>
                 </header>
-                <div v-if="success" class="p-6 sm:p-8" role="status"><p class="eyebrow">Request received</p>
+                <div v-if="isTradeIn" class="p-5 sm:p-7"><TradeInForm @processing="tradeProcessing = $event" /></div>
+                <div v-else-if="success" class="p-6 sm:p-8" role="status"><p class="eyebrow">Request received</p>
                     <h3 ref="successHeading" tabindex="-1" class="mt-2 text-xl font-bold">Thanks for reaching out.</h3>
                     <p class="mt-2 text-sm leading-6 text-text-muted">Our team will review your message and contact you
                         soon.</p>
@@ -124,6 +131,10 @@ onBeforeUnmount(() => {
                         class="form-label">Email</span><input v-model="form.email" type="email" autocomplete="email"
                                                               class="form-input-dark">
                         <p v-if="form.errors.email" class="form-error">{{ form.errors.email }}</p></label></div>
+                    <div v-if="context.vehicleFields" class="grid gap-4 sm:grid-cols-2">
+                        <label><span class="form-label">Vehicle of interest</span><input v-model="form.vehicle_interest" maxlength="255" class="form-input-dark"><p v-if="form.errors.vehicle_interest" class="form-error">{{ form.errors.vehicle_interest }}</p></label>
+                        <label><span class="form-label">Stock number / VIN, if known</span><input v-model="form.vehicle_reference" maxlength="255" class="form-input-dark"><p v-if="form.errors.vehicle_reference" class="form-error">{{ form.errors.vehicle_reference }}</p></label>
+                    </div>
                     <label><span class="form-label">How can we help?</span><textarea v-model="form.message" rows="4" maxlength="5000"
                                                                                      class="form-input-dark"/>
                         <p v-if="form.errors.message" class="form-error">{{ form.errors.message }}</p></label>

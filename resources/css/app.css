@@ -91,6 +91,8 @@
 .philosophy-grid p { color: #b9c2cc; line-height: 1.8; margin-top: 10px; font-size: 14px; }
 .location-grid { display: grid; grid-template-columns: .8fr 1.2fr; gap: 8%; align-items: center; }
 .location-grid address { margin-top: 28px; font-style: normal; }
+.site-map { display: block; width: 100%; height: 380px; min-width: 0; overflow: hidden; }
+.site-map iframe { display: block; width: 100%; height: 100%; border: 0; }
 .location-phone { display: block; font-size: 25px; margin-top: 15px; letter-spacing: -.03em; }
 .closing-banner { position: relative; isolation: isolate; padding: 100px 0; color: white; background: #101d2c; }
 .closing-banner > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }

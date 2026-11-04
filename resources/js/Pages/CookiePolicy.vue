@@ -53,7 +53,7 @@ const openSettings = () => window.dispatchEvent(new CustomEvent('open-cookie-set
                 Browser or Meta-side records of events already sent cannot be recalled by changing this setting.</p>
         </section>
         <section id="maps" class="legal-section"><h2>Google Maps and Other Content</h2>
-            <p>Our location map is not loaded automatically. Selecting “Load Google Map” requests an embedded map from
+            <p>Pages with a location map automatically request an embedded map from
                 Google, which may set its own cookies or process information under Google's policies. The map does not
                 require you to enable Marketing. You can instead use the directions link, which opens Google Maps
                 separately. Google Fonts stylesheets load with the site's design; those requests are not controlled by

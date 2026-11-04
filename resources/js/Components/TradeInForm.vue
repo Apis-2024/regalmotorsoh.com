@@ -1,10 +1,11 @@
 <script setup>
 import {useLeadForm} from '@/Composables/useLeadForm';
-import {ref} from 'vue';
+import {ref, watch} from 'vue';
 import Icon from '@/Components/Icon.vue';
 import LeadFormProtection from '@/Components/LeadFormProtection.vue';
 
 const submitted = ref(false);
+const emit = defineEmits(['processing']);
 const form = useLeadForm({
     first_name: '',
     last_name: '',
@@ -24,6 +25,7 @@ const submit = () => form.post('/trade-in', {
         submitted.value = true;
     }
 });
+watch(() => form.processing, value => emit('processing', value));
 </script>
 
 <template>

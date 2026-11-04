@@ -16,7 +16,7 @@ final class WebsiteAuditTest extends TestCase
 
     public function test_policy_pages_keep_distinct_topics_without_unconfirmed_promises(): void
     {
-        foreach (['/warranty' => 'Know what covers your vehicle.', '/guarantee' => 'Clarity before commitment.', '/nationwide-delivery' => 'Plan the road ahead.'] as $path => $title) {
+        foreach (['/warranty' => '90-Day / 3,000-Mile Limited Warranty', '/guarantee' => 'Clarity before commitment.', '/nationwide-delivery' => 'Plan the road ahead.'] as $path => $title) {
             $this->get($path)->assertOk()->assertInertia(fn ($page) => $page->component('BuyerInformation')->where('information.title', $title));
             $this->get('/sitemap.xml')->assertOk()->assertSee(url($path));
         }
@@ -30,7 +30,10 @@ final class WebsiteAuditTest extends TestCase
         foreach (['Warranty question', 'Guarantee question'] as $approved) {
             $this->assertStringContainsString($approved, $copy);
         }
-        foreach (['90-day', '3,000-mile', '72-hour', '250-mile'] as $retired) {
+        foreach (['90-day', '3,000-mile', 'whichever comes first'] as $approved) {
+            $this->assertStringContainsString($approved, $copy);
+        }
+        foreach (['72-hour', '250-mile'] as $retired) {
             $this->assertStringNotContainsString($retired, $copy);
         }
     }

@@ -10,10 +10,11 @@ $common = [
 
 return [
     'warranty' => array_merge($common, [
-        'title' => 'Know what covers your vehicle.', 'eyebrow' => 'Warranty information', 'image' => '/images/premium/warranty.webp',
+        'title' => '90-Day / 3,000-Mile Limited Warranty', 'eyebrow' => 'Warranty information', 'image' => '/images/premium/warranty.webp',
         'headline' => 'Start with the vehicle. Read the written terms.',
-        'description' => 'Warranty coverage is vehicle specific. Ask for the Buyers Guide and any written warranty before you make a decision.',
-        'overview' => 'Review what applies to the individual vehicle, including covered components, exclusions, and the process for reporting a concern. This page does not promise a dealership-wide warranty period or mileage allowance.',
+        'description' => 'Qualifying vehicles include a 90-day / 3,000-mile limited warranty, whichever comes first. Review the written coverage for your vehicle before purchase.',
+        'overview' => 'The limited warranty applies for 90 calendar days or 3,000 additional miles, whichever comes first, on qualifying vehicles. Eligibility, covered components, exclusions, and claim procedures are governed by the written warranty provided with the vehicle.',
+        'highlights' => [['Warranty period', '90 calendar days'], ['Mileage limit', '3,000 additional miles'], ['Coverage ends', 'Whichever comes first']],
         'subject' => 'Warranty question', 'detail_title' => 'Good questions before you buy.',
         'sections' => [['The Buyers Guide', 'Request the Buyers Guide and purchase documents for the vehicle. Review whether a warranty is offered and what the written terms provide.'], ['Coverage and exclusions', 'Ask which components are covered, what is excluded, and whether deductibles, claim limits, maintenance records or prior authorization apply.'], ['If a concern arises', 'Use the contact instructions in your agreement. Have the VIN, purchase documents, current mileage and relevant records ready before arranging repairs.']],
     ]),

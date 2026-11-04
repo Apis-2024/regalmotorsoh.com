@@ -1,10 +1,12 @@
 <script setup>
 import {useLeadForm} from '@/Composables/useLeadForm';
-import {ref, watch} from 'vue';
+import {nextTick, ref, watch} from 'vue';
 import Icon from '@/Components/Icon.vue';
 import LeadFormProtection from '@/Components/LeadFormProtection.vue';
 
 const submitted = ref(false);
+const submissionError = ref(null);
+const successHeading = ref(null);
 const emit = defineEmits(['processing']);
 const form = useLeadForm({
     first_name: '',
@@ -20,23 +22,30 @@ const form = useLeadForm({
     message: ''
 });
 const submit = () => form.post('/trade-in', {
-    preserveScroll: true, onSuccess: () => {
+    preserveScroll: true,
+    onError: async () => {
+        await nextTick();
+        submissionError.value?.focusError();
+    },
+    onSuccess: async () => {
         form.reset();
         submitted.value = true;
+        await nextTick();
+        successHeading.value?.focus();
     }
 });
 watch(() => form.processing, value => emit('processing', value));
 </script>
 
 <template>
-    <div v-if="submitted" class="py-8"><p class="eyebrow">Request received</p>
-        <h3 class="mt-3 text-3xl font-bold">Thanks for reaching out.</h3>
+    <div v-if="submitted" class="py-8" role="status"><p class="eyebrow">Request received</p>
+        <h3 ref="successHeading" tabindex="-1" class="mt-3 text-3xl font-bold">Thanks for reaching out.</h3>
         <p class="mt-4 leading-7 text-text-muted">Our team will contact you soon to discuss your vehicle and next
             steps.</p>
         <button type="button" class="btn-primary mt-7" @click="submitted = false">Send another request</button>
     </div>
     <form v-else @submit.prevent="submit">
-        <LeadFormProtection :form="form"/>
+        <LeadFormProtection ref="submissionError" :form="form"/>
         <p class="eyebrow">Vehicle details</p>
         <h3 class="mt-3 text-2xl font-bold">Tell us about your vehicle.</h3>
         <p class="mt-2 text-sm leading-6 text-text-muted">Fields marked with * are required.</p>

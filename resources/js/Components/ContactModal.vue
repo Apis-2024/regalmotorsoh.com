@@ -13,6 +13,7 @@ const emit = defineEmits(['close']);
 const dialog = ref(null);
 const closeButton = ref(null);
 const successHeading = ref(null);
+const submissionError = ref(null);
 const previousFocus = ref(null);
 const success = ref(false);
 const tradeProcessing = ref(false);
@@ -75,7 +76,12 @@ watch(() => [props.open, props.context], async ([open]) => {
     }
 }, {deep: true});
 const submit = () => form.post('/contact', {
-    preserveScroll: true, onSuccess: async () => {
+    preserveScroll: true,
+    onError: async () => {
+        await nextTick();
+        submissionError.value?.focusError();
+    },
+    onSuccess: async () => {
         success.value = true;
         draftContext = null;
         await nextTick();
@@ -116,7 +122,7 @@ onBeforeUnmount(() => {
                         <img :src="context.vehicle.main_image" :alt="context.vehicle.name" width="96" height="64" class="h-16 w-24 rounded object-cover">
                         <p class="text-sm font-semibold">{{ context.vehicle.year }} {{ context.vehicle.make }} {{ context.vehicle.model }}</p>
                     </div>
-                    <LeadFormProtection :form="form"/>
+                    <LeadFormProtection ref="submissionError" :form="form"/>
                     <div class="grid gap-4 sm:grid-cols-2"><label><span class="form-label">First name *</span><input
                         v-model="form.first_name" required autocomplete="given-name" class="form-input-dark">
                         <p v-if="form.errors.first_name" class="form-error">{{ form.errors.first_name }}</p>

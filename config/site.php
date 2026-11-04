@@ -21,9 +21,5 @@ return [
     'business_hours' => env('SITE_BUSINESS_HOURS', 'Mon–Fri 10 AM–5 PM · Sat 10 AM–2 PM · Sun closed'),
     'logo' => env('SITE_LOGO', '/images/brand/danos-209-logo.svg'),
     'features' => ['financing' => filter_var(env('SITE_FINANCING_ENABLED', false), FILTER_VALIDATE_BOOL)],
-    'team' => [
-        ['name' => 'Daniel Harper', 'role' => 'General Manager', 'image' => '/images/team/daniel-brooks.webp', 'image_alt' => 'Daniel Harper, General Manager', 'biography' => 'Helps customers start with the vehicle details and next steps that matter.', 'is_active' => true, 'display_order' => 1],
-        ['name' => 'Maya Collins', 'role' => 'Sales Specialist', 'image' => '/images/team/maya-collins.webp', 'image_alt' => 'Maya Collins, Sales Specialist', 'biography' => 'Guides shoppers through inventory questions, features, and visit planning.', 'is_active' => true, 'display_order' => 2],
-        ['name' => 'Alex Bennett', 'role' => 'Inventory Specialist', 'image' => '/images/team/alex-bennett.webp', 'image_alt' => 'Alex Bennett, Inventory Specialist', 'biography' => 'Keeps listing information organized so each vehicle is easier to explore.', 'is_active' => true, 'display_order' => 3],
-    ],
+    'team' => [],
 ];

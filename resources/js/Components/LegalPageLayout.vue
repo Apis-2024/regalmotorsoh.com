@@ -10,7 +10,7 @@ defineProps({
     description: { type: String, default: '' },
     seoTitle: { type: String, required: true },
     seoDescription: { type: String, required: true },
-    heroImage: { type: String, default: '' },
+    heroImage: { type: String, default: '/images/premium/legal.webp' },
     lastUpdated: { type: String, required: true },
     sections: { type: Array, default: () => [] },
     contactTitle: { type: String, default: 'Questions about this document?' },

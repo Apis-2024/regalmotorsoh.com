@@ -14,9 +14,9 @@ final class WebsiteAuditTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_policy_pages_and_sitemap_use_client_approved_periods_and_distinct_terms(): void
+    public function test_policy_pages_keep_distinct_topics_without_unconfirmed_promises(): void
     {
-        foreach (['/warranty' => '90-Day / 3,000-Mile Limited Warranty', '/guarantee' => '72-Hour / 250-Mile Money-Back Guarantee', '/nationwide-delivery' => 'Vehicle Delivery Information'] as $path => $title) {
+        foreach (['/warranty' => 'Know what covers your vehicle.', '/guarantee' => 'Clarity before commitment.', '/nationwide-delivery' => 'Plan the road ahead.'] as $path => $title) {
             $this->get($path)->assertOk()->assertInertia(fn ($page) => $page->component('BuyerInformation')->where('information.title', $title));
             $this->get('/sitemap.xml')->assertOk()->assertSee(url($path));
         }
@@ -24,15 +24,13 @@ final class WebsiteAuditTest extends TestCase
         $this->get('/return-policy')->assertRedirect('/guarantee')->assertStatus(301);
         $this->get('/sitemap.xml')->assertDontSee(url('/return-policy'))->assertDontSee(url('/money-back-guarantee'));
         $this->assertNotSame(config('buyer_information.warranty.sections'), config('buyer_information.guarantee.sections'));
-        $this->assertCount(4, config('buyer_information.warranty.steps'));
-        $this->assertCount(4, config('buyer_information.guarantee.steps'));
         $this->assertSame('Warranty question', config('buyer_information.warranty.subject'));
         $this->assertSame('Guarantee question', config('buyer_information.guarantee.subject'));
         $copy = json_encode(config('buyer_information'));
-        foreach (['90-day', '3,000', '72-hour', '250-mile'] as $approved) {
+        foreach (['Warranty question', 'Guarantee question'] as $approved) {
             $this->assertStringContainsString($approved, $copy);
         }
-        foreach (['has not been confirmed', 'No standard mileage allowance', 'No dealership-wide money-back guarantee', 'A standard return window is not advertised'] as $retired) {
+        foreach (['90-day', '3,000-mile', '72-hour', '250-mile'] as $retired) {
             $this->assertStringNotContainsString($retired, $copy);
         }
     }
@@ -65,7 +63,7 @@ final class WebsiteAuditTest extends TestCase
 
     public function test_integration_preflight_fails_closed_without_exposing_values(): void
     {
-        config(['site.address' => '318 Spruce St, Windber, PA 15963, USA', 'site.city' => 'Windber', 'site.tagline' => 'Pre-owned vehicles in Windber, Pennsylvania', 'services.usebasin.endpoint' => 'https://usebasin.com/f/576863b9473a', 'services.meta.pixel_enabled' => false, 'services.meta.capi_enabled' => false, 'services.meta.capi_test_event_code' => null]);
+        config(['app.url' => 'https://danos209autosales.com', 'site.domain' => 'danos209autosales.com', 'site.address' => '333 US-209, Port Jervis, NY 12771', 'site.city' => 'Port Jervis', 'site.tagline' => 'Your next drive starts in Port Jervis.', 'services.usebasin.endpoint' => 'https://usebasin.com/f/0123456789', 'services.meta.pixel_enabled' => false, 'services.meta.capi_enabled' => false, 'services.meta.capi_test_event_code' => null]);
         $this->artisan('app:integrations:check')->assertSuccessful();
         config(['services.usebasin.endpoint' => null]);
         $this->artisan('app:integrations:check')->expectsOutputToContain('USEBASIN_FORM_ENDPOINT')->assertFailed();

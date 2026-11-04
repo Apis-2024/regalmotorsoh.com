@@ -5,6 +5,7 @@ import SiteLayout from '@/Layouts/SiteLayout.vue';
 import SeoHead from '@/Components/SeoHead.vue';
 import TeamSection from '@/Components/TeamSection.vue';
 import Icon from '@/Components/Icon.vue';
+import PhotoHero from '@/Components/PhotoHero.vue';
 defineOptions({ layout: SiteLayout });
 const site = computed(() => usePage().props.site || {});
 const help = [
@@ -17,6 +18,7 @@ const help = [
 
 <template>
     <SeoHead :image="site.team?.[0]?.image" title="Our Team" :description="`Meet the ${site.name} team in ${site.city}, ${site.state}. Get help with vehicle selection, inventory questions and purchase documentation.`" />
+    <PhotoHero image="/images/premium/about.webp" eyebrow="Talk with Dano’s 209" title="A conversation that starts with you." description="Ask about a vehicle, discuss a visit, or request the information you need." />
     <section class="bg-ink text-white"><div class="site-container grid gap-10 py-16 sm:py-24 lg:grid-cols-[1.3fr_.7fr] lg:items-end">
         <div><p class="eyebrow text-brand-light">Our Team</p><h1 class="mt-5 max-w-4xl text-4xl font-bold leading-tight tracking-tight sm:text-6xl">Meet Our Team</h1><p class="mt-6 max-w-2xl text-lg leading-8 text-white/80">People to talk to. Details you can explore. A clear next step in your vehicle search.</p></div>
         <div><p class="text-sm leading-7 text-white/75">From your first inventory question to reviewing vehicle documents, start a conversation with our team.</p><Link href="/contact" class="btn-primary mt-6">Contact Us <Icon name="arrow-right" /></Link></div>

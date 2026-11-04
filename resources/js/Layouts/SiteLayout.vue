@@ -38,17 +38,15 @@ let flashTimeout;
 const primaryNav = [
     {label: 'Home', href: '/'},
     {label: 'Inventory', href: '/inventory'},
-    {label: 'Delivery', href: '/nationwide-delivery'},
-    {label: 'Guarantee', href: '/guarantee'},
-    {label: 'Warranty', href: '/warranty'},
     {label: 'About Us', href: '/about'},
+    {label: 'Trade-In', href: '/trade-in'},
     {label: 'Contact', href: '/contact'},
 ];
 const footerGroups = [
-    {label: 'Inventory', links: [primaryNav[1], primaryNav[2], primaryNav[3], primaryNav[4], {label: 'Value Your Trade', href: '/trade-in'}]},
-    {label: 'Company', links: [primaryNav[5], primaryNav[6]]},
+    {label: 'Explore', links: primaryNav.slice(1)},
+    {label: 'Buyer information', links: [{label: 'Delivery', href: '/nationwide-delivery'}, {label: 'Warranty', href: '/warranty'}, {label: 'Guarantee', href: '/guarantee'}]},
 ];
-const logoUrl = computed(() => site.value.logo || '/images/brand/danos-209-logo.svg');
+const logoUrl = computed(() => '/images/brand/danos-209-dark.svg');
 const compactLogoUrl = logoUrl;
 const isActive = (href) => {
     const path = page.url.split('?')[0];
@@ -173,7 +171,7 @@ onBeforeUnmount(() => {
                     <img :src="logoUrl" :alt="site.name" width="280" height="64"
                          class="hidden h-10 w-auto transition group-hover:opacity-80 sm:block xl:h-11">
                 </Link>
-                <nav class="hidden items-center gap-1 xl:flex" aria-label="Primary navigation">
+                <nav class="ml-auto hidden items-center gap-1 xl:flex" aria-label="Primary navigation">
                     <Link v-for="item in primaryNav" :key="item.href" :href="item.href"
                           :aria-current="isActive(item.href) ? 'page' : undefined" class="header-nav-link"
                           :class="isActive(item.href) ? 'is-active' : ''">{{ item.label }}

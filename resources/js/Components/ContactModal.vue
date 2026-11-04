@@ -1,5 +1,4 @@
 <script setup>
-import NoFinancingNotice from '@/Components/NoFinancingNotice.vue';
 import {nextTick, onBeforeUnmount, ref, watch} from 'vue';
 import {usePage} from '@inertiajs/vue3';
 import {useLeadForm, newSubmissionId} from '@/Composables/useLeadForm';
@@ -110,7 +109,7 @@ onBeforeUnmount(() => {
                         <img :src="context.vehicle.main_image" :alt="context.vehicle.name" width="96" height="64" class="h-16 w-24 rounded object-cover">
                         <p class="text-sm font-semibold">{{ context.vehicle.year }} {{ context.vehicle.make }} {{ context.vehicle.model }}</p>
                     </div>
-                    <LeadFormProtection :form="form"/><NoFinancingNotice class="my-5" />
+                    <LeadFormProtection :form="form"/>
                     <div class="grid gap-4 sm:grid-cols-2"><label><span class="form-label">First name *</span><input
                         v-model="form.first_name" required autocomplete="given-name" class="form-input-dark">
                         <p v-if="form.errors.first_name" class="form-error">{{ form.errors.first_name }}</p>

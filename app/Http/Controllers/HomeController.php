@@ -6,6 +6,8 @@ namespace App\Http\Controllers;
 
 use App\Models\GoogleReview;
 use App\Models\Vehicle;
+use App\Models\VehicleMake;
+use App\Models\VehicleModel;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -33,6 +35,8 @@ final class HomeController extends Controller
                 'image' => $vehicle->main_image_url,
                 'make' => $vehicle->make?->name,
                 'model' => $vehicle->vehicleModel?->name,
+                'body_type' => $vehicle->body_type,
+                'transmission' => $vehicle->transmission,
                 'image_large' => $vehicle->main_image_url,
                 'image_medium' => $vehicle->main_image_medium_url,
                 'image_thumb' => $vehicle->main_image_thumb_url,
@@ -73,6 +77,10 @@ final class HomeController extends Controller
             ->values();
 
         return Inertia::render('Home', [
+            'searchOptions' => [
+                'makes' => VehicleMake::query()->where('is_active', true)->orderBy('name')->get(['name', 'slug']),
+                'models' => VehicleModel::query()->with('make:id,slug')->where('is_active', true)->orderBy('name')->get()->map(static fn (VehicleModel $model): array => ['name' => $model->name, 'slug' => $model->slug, 'make_slug' => $model->make?->slug]),
+            ],
             'featuredVehicles' => $featuredVehicles,
             'vehicleCategories' => $vehicleCategories,
             'reviews' => $reviews,

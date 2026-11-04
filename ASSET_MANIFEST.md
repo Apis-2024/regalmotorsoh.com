@@ -3,7 +3,8 @@
 | Use | Asset | Source / status |
 | --- | --- | --- |
 | Brand mark | `public/images/brand/danos-209-logo.svg` | Project-created SVG identity |
-| Home hero | `public/images/danos-hero.png` | Generated editorial vehicle scene; illustrative only |
+| Public photo heroes and lifestyle visuals | `public/images/premium/*.webp` | Newly generated editorial photographs; see `docs/premium-redesign-assets.md` |
+| Dark-background wordmark | `public/images/brand/danos-209-dark.svg` | Project-created contrasting SVG |
 | Maps | `SITE_MAPS_EMBED_URL` | Configured Google Maps iframe |
 | Vehicle inventory | `storage/app/public` | Database-managed listing media |
 

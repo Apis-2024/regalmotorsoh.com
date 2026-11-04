@@ -1,5 +1,4 @@
 <script setup>
-import NoFinancingNotice from '@/Components/NoFinancingNotice.vue';
 import {useLeadForm} from '@/Composables/useLeadForm';
 import {ref} from 'vue';
 import Icon from '@/Components/Icon.vue';
@@ -35,7 +34,7 @@ const submit = () => form.post('/trade-in', {
         <button type="button" class="btn-primary mt-7" @click="submitted = false">Send another request</button>
     </div>
     <form v-else @submit.prevent="submit">
-        <LeadFormProtection :form="form"/><NoFinancingNotice class="my-5" />
+        <LeadFormProtection :form="form"/>
         <p class="eyebrow">Vehicle details</p>
         <h3 class="mt-3 text-2xl font-bold">Tell us about your vehicle.</h3>
         <p class="mt-2 text-sm leading-6 text-text-muted">Fields marked with * are required.</p>

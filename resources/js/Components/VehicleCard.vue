@@ -20,7 +20,8 @@ const photoUrl = computed(() => {
         <div class="vehicle-card-body">
             <div class="flex flex-col items-start gap-3">
                 <div><p class="vehicle-card-meta">{{ vehicle.year }} · {{ vehicle.make || 'Pre-owned' }}</p><h3 class="mt-2 text-xl font-bold leading-tight tracking-[-.035em] transition-colors group-hover:text-brand">{{ vehicle.name }}</h3></div>
-                <p class="shrink-0 text-lg font-bold tracking-[-.03em]">{{ vehicle.price }}</p>
+                <p class="shrink-0 text-2xl font-bold tracking-[-.03em]">{{ vehicle.price }}</p>
+                <p v-if="vehicle.body_type || vehicle.transmission" class="text-xs capitalize text-text-muted">{{ [vehicle.body_type, vehicle.transmission].filter(Boolean).join(' / ') }}</p>
             </div>
             <div class="mt-5 flex items-center justify-between border-t border-border pt-4 text-xs font-bold text-text-muted"><span>{{ vehicle.mileage || 'Mileage available on request' }}</span><span class="inline-flex items-center gap-2 text-ink transition group-hover:text-brand">View vehicle <Icon name="arrow-right" class="transition-transform group-hover:translate-x-1" /></span></div>
         </div>

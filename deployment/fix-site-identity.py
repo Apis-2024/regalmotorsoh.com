@@ -10,20 +10,20 @@ import tempfile
 
 
 APPROVED = {
-    'SITE_NAME': "Dano's 209 Auto Sales",
-    'SITE_SHORT_NAME': "Dano's 209 Auto Sales",
-    'SITE_TAGLINE': 'Your next drive starts in Port Jervis.',
-    'SITE_DOMAIN': 'danos209autosales.com',
-    'SITE_ADDRESS': '333 US-209, Port Jervis, NY 12771',
-    'SITE_CITY': 'Port Jervis',
-    'SITE_STATE': 'NY',
-    'SITE_ZIP': '12771',
+    'SITE_NAME': "Regal Motors",
+    'SITE_SHORT_NAME': "Regal Motors",
+    'SITE_TAGLINE': 'Your next drive starts in Youngstown.',
+    'SITE_DOMAIN': 'regalmotorsoh.com',
+    'SITE_ADDRESS': '4311 Market St, Youngstown, OH 44512',
+    'SITE_CITY': 'Youngstown',
+    'SITE_STATE': 'OH',
+    'SITE_ZIP': '44512',
     'SITE_COUNTRY': 'US',
-    'SITE_PHONE': '+1 845-856-2117',
-    'SITE_PHONE_TEL': '+18458562117',
-    'SITE_EMAIL': 'sales@danos209autosales.com',
-    'SITE_MAPS_URL': 'https://maps.app.goo.gl/D6dJG84Qe6wyNhXb7',
-    'SITE_MAPS_EMBED_URL': 'https://www.google.com/maps?q=333+US-209,+Port+Jervis,+NY+12771&output=embed',
+    'SITE_PHONE': '+1 330-629-2290',
+    'SITE_PHONE_TEL': '+13306292290',
+    'SITE_EMAIL': 'sales@regalmotorsoh.com',
+    'SITE_MAPS_URL': 'https://maps.app.goo.gl/nvF3BGeifAcmS7Bn7',
+    'SITE_MAPS_EMBED_URL': 'https://www.google.com/maps?q=4311+Market+St,+Youngstown,+OH+44512&output=embed',
 }
 ASSIGNMENT = re.compile(rb'^[ \t]*(?:export[ \t]+)?([A-Z_][A-Z0-9_]*)[ \t]*=')
 

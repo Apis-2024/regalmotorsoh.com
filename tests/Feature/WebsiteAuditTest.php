@@ -66,7 +66,7 @@ final class WebsiteAuditTest extends TestCase
 
     public function test_integration_preflight_fails_closed_without_exposing_values(): void
     {
-        config(['app.url' => 'https://danos209autosales.com', 'site.domain' => 'danos209autosales.com', 'site.address' => '333 US-209, Port Jervis, NY 12771', 'site.city' => 'Port Jervis', 'site.tagline' => 'Your next drive starts in Port Jervis.', 'services.usebasin.endpoint' => 'https://usebasin.com/f/0123456789', 'services.meta.pixel_enabled' => false, 'services.meta.capi_enabled' => false, 'services.meta.capi_test_event_code' => null]);
+        config(['app.url' => 'https://regalmotorsoh.com', 'site.domain' => 'regalmotorsoh.com', 'site.address' => '4311 Market St, Youngstown, OH 44512', 'site.city' => 'Youngstown', 'site.tagline' => 'Your next drive starts in Youngstown.', 'services.usebasin.endpoint' => 'https://usebasin.com/f/0123456789', 'services.meta.pixel_enabled' => false, 'services.meta.capi_enabled' => false, 'services.meta.capi_test_event_code' => null]);
         $this->artisan('app:integrations:check')->assertSuccessful();
         config(['services.usebasin.endpoint' => null]);
         $this->artisan('app:integrations:check')->expectsOutputToContain('USEBASIN_FORM_ENDPOINT')->assertFailed();

@@ -19,9 +19,9 @@ const openSettings = () => window.dispatchEvent(new CustomEvent('open-cookie-set
 
 <template>
     <LegalPageLayout title="Cookie Policy"
-                     description="A guide to cookies, browser storage, and optional tracking on the Dano's 209 Auto Sales website."
+                     description="A guide to cookies, browser storage, and optional tracking on the Regal Motors website."
                      seo-title="Cookie Policy"
-                     seo-description="Learn which cookies and similar technologies Dano's 209 Auto Sales uses and how to change your privacy choices."
+                     seo-description="Learn which cookies and similar technologies Regal Motors uses and how to change your privacy choices."
                      last-updated="October 27, 2026" :sections="sections" contact-title="Questions about cookies?">
         <section id="overview" class="legal-section"><h2>Overview</h2>
             <p>This policy describes cookies and similar technologies used on {{ site.domain }}. A cookie is a small
@@ -33,7 +33,7 @@ const openSettings = () => window.dispatchEvent(new CustomEvent('open-cookie-set
                 session state, and request protection. The session cookie's name and lifetime follow our server
                 configuration. Our encrypted, HttpOnly <code>msm_privacy_preferences</code> cookie stores your choice
                 for up to 180 days. A copy is kept in LocalStorage as <code>msm_auto_cookie_consent</code> so the
-                interface can remember your selection. These are first-party technologies provided by Dano's 209 Auto Sales
+                interface can remember your selection. These are first-party technologies provided by Regal Motors
                 and its hosting platform. They remain active when you reject optional cookies so the site and forms can
                 work.</p></section>
         <section id="analytics" class="legal-section"><h2>Analytics</h2>

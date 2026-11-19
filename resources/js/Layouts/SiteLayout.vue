@@ -46,7 +46,7 @@ const footerGroups = [
     {label: 'Explore', links: primaryNav.slice(1)},
     {label: 'Buyer information', links: [{label: 'Delivery', href: '/nationwide-delivery'}, {label: 'Warranty', href: '/warranty'}, {label: 'Guarantee', href: '/guarantee'}]},
 ];
-const logoUrl = computed(() => '/images/brand/danos-209-dark.svg');
+const logoUrl = computed(() => '/images/brand/regal-motors-dark.svg');
 const compactLogoUrl = logoUrl;
 const isActive = (href) => {
     const path = page.url.split('?')[0];

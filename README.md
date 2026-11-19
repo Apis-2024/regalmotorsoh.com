@@ -360,7 +360,7 @@ Possible next steps:
 
 ### [Scroll to Top ↑](#vehicle-catalog)
 
-## Dano's 209 audit and integrations
+## Regal Motors audit and integrations
 
 The October 2026 implementation and verification record starts at [docs/audits/site-audit.md](docs/audits/site-audit.md).
 See [Meta specification](docs/audits/meta-specification.md), [UseBasin](docs/audits/usebasin.md),

@@ -1,4 +1,4 @@
-# AUTOSHOP-DANOS209-003 verification
+# AUTOSHOP-REGALMOTORS-003 verification
 
 The public Inertia resolver now assigns SiteLayout to pages without an explicit layout. This restores the single shared header/footer and the injected contact-modal handler on all public pages.
 
@@ -16,7 +16,7 @@ The public Inertia resolver now assigns SiteLayout to pages without an explicit 
 
 72 page/viewport combinations plus inquiry verification passed. Every page had one public header and one footer, no horizontal overflow, no broken loaded images and no JavaScript page errors. Mobile navigation, Home Contact CTA, Home year search and filter drawer were exercised. Screenshots are under `artifacts/premium-qa/` and machine-readable results are in `results.json`.
 
-`tests/Browser/gallery-smoke.mjs` separately exercised gallery open/next/close and inquiry at all six widths with an explicitly labeled QA fixture in a temporary SQLite database at `/tmp/danos-premium-qa.sqlite`, served on port 8124. Existing inventory was not modified by the fixture. All six passed, with zero JavaScript page errors. The fixture uses editorial imagery solely to exercise the gallery and is not seeded into the application database.
+`tests/Browser/gallery-smoke.mjs` separately exercised gallery open/next/close and inquiry at all six widths with an explicitly labeled QA fixture in a temporary SQLite database at `/tmp/regal-premium-qa.sqlite`, served on port 8124. Existing inventory was not modified by the fixture. All six passed, with zero JavaScript page errors. The fixture uses editorial imagery solely to exercise the gallery and is not seeded into the application database.
 
 Screenshots visually reviewed: desktop Home and Inventory, mobile About, and desktop Vehicle Details. Generated hero and eight-person contact sheet were also directly inspected.
 

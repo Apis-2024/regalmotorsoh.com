@@ -1,8 +1,11 @@
 <script setup>
 import {useLeadForm} from '@/Composables/useLeadForm';
-import {nextTick, ref, watch} from 'vue';
+import {usePage} from '@inertiajs/vue3';
+import {computed, nextTick, ref, watch} from 'vue';
 import Icon from '@/Components/Icon.vue';
 import LeadFormProtection from '@/Components/LeadFormProtection.vue';
+
+const site = computed(() => usePage().props.site || {});
 
 const submitted = ref(false);
 const submissionError = ref(null);
@@ -90,7 +93,7 @@ watch(() => form.processing, value => emit('processing', value));
             {{ form.processing ? 'Sending…' : 'Submit trade-in request' }}
             <Icon name="send"/>
         </button>
-        <p class="form-help">By submitting, you ask Dano's 209 Auto Sales to contact you about this trade-in request. Read
+        <p class="form-help">By submitting, you ask {{ site.name || 'Regal Motors' }} to contact you about this trade-in request. Read
             our <a href="/privacy-policy" target="_blank" rel="noopener"
                    class="font-semibold text-ink underline underline-offset-4">Privacy Policy</a>.</p></form>
 </template>

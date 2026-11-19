@@ -4,7 +4,7 @@ import {createInertiaApp} from '@inertiajs/vue3';
 import {createApp, h} from 'vue';
 import SiteLayout from './Layouts/SiteLayout.vue';
 
-const appName = "Dano's 209 Auto Sales";
+const appName = "Regal Motors";
 
 createInertiaApp({
     title: (title) => title || appName,

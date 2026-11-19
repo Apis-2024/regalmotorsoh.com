@@ -33,7 +33,7 @@ const page = usePage();
 
 const site = computed(() => page.props.site || {})
 
-const siteName = computed(() => site.value.name || "Dano's 209 Auto Sales");
+const siteName = computed(() => site.value.name || "Regal Motors");
 
 const fullTitle = computed(() => {
     return props.title === siteName.value ? siteName.value : `${props.title} | ${siteName.value}`;

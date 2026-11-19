@@ -21,6 +21,7 @@ const dialog = ref(null);
 const priorFocus = ref(null);
 const priorOverflow = ref('');
 const tracking = computed(() => page.props.tracking || {});
+const site = computed(() => page.props.site || {});
 const legalDocuments = [
     { label: 'Privacy Policy', path: '/privacy-policy' },
     { label: 'Cookie Policy', path: '/cookie-policy' },
@@ -158,11 +159,11 @@ onBeforeUnmount(() => {
             <div v-if="visible" class="cookie-consent-backdrop" @click.self="close">
                 <section ref="dialog" class="cookie-consent-modal" role="dialog" aria-modal="true" :aria-labelledby="legalDocument ? 'cookie-legal-title' : 'cookie-consent-title'" :aria-describedby="legalDocument ? undefined : 'cookie-consent-description'">
                     <template v-if="legalDocument">
-                        <div class="cookie-consent-heading"><div><p class="eyebrow">Dano's 209 Auto Sales</p><h2 id="cookie-legal-title" class="cookie-consent-title">{{ legalDocument.label }}</h2></div><button type="button" class="btn-secondary" @click="closeLegal">Back to choices</button></div>
+                        <div class="cookie-consent-heading"><div><p class="eyebrow">{{ site.name || 'Regal Motors' }}</p><h2 id="cookie-legal-title" class="cookie-consent-title">{{ legalDocument.label }}</h2></div><button type="button" class="btn-secondary" @click="closeLegal">Back to choices</button></div>
                         <iframe ref="legalFrame" class="cookie-legal-frame" :src="`${legalDocument.path}?consent-view=1`" :title="legalDocument.label" />
                     </template>
                     <template v-else>
-                        <div class="cookie-consent-heading"><div><p class="eyebrow">Dano's 209 · Privacy choices</p><h2 id="cookie-consent-title" class="cookie-consent-title">Your Privacy Matters</h2></div><button v-if="!requiredChoice" type="button" class="cookie-consent-close" aria-label="Close cookie settings" @click="close">×</button></div>
+                        <div class="cookie-consent-heading"><div><p class="eyebrow">{{ site.name || 'Regal Motors' }} · Privacy choices</p><h2 id="cookie-consent-title" class="cookie-consent-title">Your Privacy Matters</h2></div><button v-if="!requiredChoice" type="button" class="cookie-consent-close" aria-label="Close cookie settings" @click="close">×</button></div>
                         <p id="cookie-consent-description" class="cookie-consent-copy">We use essential cookies to keep our website working and optional cookies to understand website usage and support advertising. You can accept all cookies, reject optional cookies, or customize your preferences.</p>
                         <div v-if="showSettings" class="cookie-consent-options">
                             <div class="cookie-consent-setting"><div><h3>Strictly Necessary</h3><p>Security, forms, and your privacy choice. Always enabled.</p></div><span class="cookie-consent-badge">Always on</span></div>

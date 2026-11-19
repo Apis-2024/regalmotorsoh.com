@@ -56,7 +56,7 @@ class IdentityPatchTest(unittest.TestCase):
         self.path.write_bytes(b'SECRET="test\r\nmultiline"\r\nSITE_CITY=Binghamton\r\n')
         MODULE.patch_env(self.path, True)
         self.assertTrue(self.path.read_bytes().startswith(b'SECRET="test\r\nmultiline"\r\n'))
-        self.assertIn(b'SITE_CITY="Port Jervis"\r\n', self.path.read_bytes())
+        self.assertIn(b'SITE_CITY="Youngstown"\r\n', self.path.read_bytes())
 
     def test_unsafe_files_and_multiline_site_values_fail_closed_without_leakage(self):
         linked = self.path.parent / 'linked'

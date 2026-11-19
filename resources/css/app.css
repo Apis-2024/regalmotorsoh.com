@@ -49,7 +49,7 @@
     @media (prefers-reduced-motion: reduce) { *, ::before, ::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
 }
 
-/* Dano’s 209 / editorial system */
+/* Regal Motors / editorial system */
 .site-header { box-shadow: 0 1px 0 rgb(255 255 255 / .12); }
 .site-header img, .footer-main img { width: 224px; height: auto; }
 .site-header .header-nav-link { font-size: 11px; letter-spacing: .1em; }

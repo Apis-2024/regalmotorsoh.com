@@ -114,7 +114,7 @@ return [
 
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
-        'name' => PublicBrand::name(env('MAIL_FROM_NAME', env('SITE_NAME', "Dano's 209 Auto Sales"))),
+        'name' => PublicBrand::name(env('MAIL_FROM_NAME', env('SITE_NAME', "Regal Motors"))),
     ],
 
 ];

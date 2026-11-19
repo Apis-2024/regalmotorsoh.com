@@ -40,9 +40,9 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', handleKeydown); do
 </script>
 
 <template>
-    <SeoHead title="Browse Inventory" description="Browse available vehicles from Dano's 209 Auto Sales in Port Jervis, New York." />
+    <SeoHead title="Browse Inventory" description="Browse available vehicles from Regal Motors in Youngstown, Ohio." />
 
-    <PhotoHero image="/images/premium/inventory.webp" eyebrow="The inventory / Port Jervis, NY" title="Find a vehicle. Make it your own." description="Compare the details, narrow your search, and take a closer look at what is available." />
+    <PhotoHero image="/images/premium/inventory.webp" eyebrow="The inventory / Youngstown, OH" title="Find a vehicle. Make it your own." description="Compare the details, narrow your search, and take a closer look at what is available." />
 
     <section class="inventory-toolbar"><div class="site-container flex flex-wrap items-center justify-between gap-4 py-5"><div><p class="text-sm font-bold">{{ vehicles.total }} vehicle<span v-if="vehicles.total !== 1">s</span> available</p><p class="mt-1 text-xs text-text-muted">Use the filters to narrow down the details that matter.</p></div><div class="flex w-full flex-wrap items-center gap-3 sm:w-auto"><button class="btn-secondary" :aria-expanded="filtersOpen" aria-controls="inventory-filters" @click="filtersOpen = true"><Icon name="sliders" />Filters<span v-if="activeFilters.length" class="ml-1 text-brand">({{ activeFilters.length }})</span></button><label class="inventory-sort"><span>Sort by</span><select v-model="form.sort" @change="apply"><option value="newest">Newest listed</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option><option value="year_desc">Year: newest</option><option value="year_asc">Year: oldest</option><option value="mileage_asc">Mileage: lowest</option><option value="mileage_desc">Mileage: highest</option></select></label></div></div></section>
 

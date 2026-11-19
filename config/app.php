@@ -15,7 +15,7 @@ return [
     |
     */
 
-    'name' => PublicBrand::name(env('APP_NAME', "Dano's 209 Auto Sales")),
+    'name' => PublicBrand::name(env('APP_NAME', "Regal Motors")),
 
     /*
     |--------------------------------------------------------------------------

@@ -6,17 +6,21 @@ namespace App\Services\Lead;
 
 use App\Models\Lead;
 use App\Models\LeadSubmission;
+use App\Services\Meta\MetaCapiService;
+use App\Services\Meta\MetaDeliveryStatus;
+use App\Support\LeadFormType;
 use App\Support\PrivacyConsent;
 use Closure;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 final readonly class LeadSubmissionService
 {
-    public function __construct(private UseBasinService $basin, private LeadTrackingService $tracking, private LeadNotificationService $notifications) {}
+    public function __construct(private UseBasinService $basin, private LeadTrackingService $tracking, private LeadNotificationService $notifications, private MetaCapiService $capi) {}
 
     public static function ownerHash(Request $request): string
     {
@@ -47,7 +51,9 @@ final readonly class LeadSubmissionService
                 });
 
                 if ($submission->status === 'accepted') {
-                    return $submission->meta_event ?? [];
+                    $this->deliverMeta($request, $submission);
+
+                    return $this->receiptEvent($request, $submission);
                 }
                 if (in_array($submission->status, ['sending', 'unknown'], true)) {
                     throw ValidationException::withMessages(['submission' => 'Your request is saved, but delivery could not be confirmed. Please call our team before submitting again.']);
@@ -71,19 +77,99 @@ final readonly class LeadSubmissionService
                         : 'We could not deliver your request. Your details are preserved; please try again or call our team.']);
                 }
 
-                $event = $this->tracking->track($request, $formType, [
+                $leadData = [
                     ...$data,
                     ...$trackingData,
+                    // Matching uses the persisted record, never arbitrary receipt/customer fields.
+                    'email' => $lead->email,
+                    'phone' => $lead->phone,
+                    'first_name' => $lead->first_name,
+                    'last_name' => $lead->last_name,
+                    'external_id' => 'lead:'.$lead->id,
                     'event_id' => $id,
                     'vehicle_id' => $lead->vehicle_id,
+                ];
+                $event = $this->tracking->event($request, $id, $formType, $leadData);
+                $submission->update([
+                    'status' => 'accepted',
+                    'meta_event' => $event,
+                    'capi_payload' => ($event['meta_language_eligible'] ?? false) && ($event['marketing_consent_at_event'] ?? false)
+                        ? $this->capi->leadPayload($request, $id, $formType, [...$leadData, 'content_name' => $leadData['content_name'] ?? LeadFormType::label($formType)]) : null,
                 ]);
-                $submission->update(['status' => 'accepted', 'meta_event' => $event]);
+                $this->deliverMeta($request, $submission);
                 $this->notifications->send($formType, $payload);
 
-                return $event;
+                return $this->receiptEvent($request, $submission);
             });
         } catch (LockTimeoutException) {
             throw ValidationException::withMessages(['submission' => 'This request is already being processed. Please wait.']);
         }
+    }
+
+    public function deliverMeta(Request $request, LeadSubmission $submission): void
+    {
+        try {
+            $lock = Cache::lock('lead-capi:'.$submission->submission_id, 30);
+            if (! $lock->get()) {
+                return;
+            }
+            try {
+                $submission->refresh();
+                if ($submission->status === 'accepted' && ! $submission->capi_sent_at
+                    && $this->metaLanguageEligible($submission)
+                    && ($submission->meta_event['marketing_consent_at_event'] ?? false)
+                    && PrivacyConsent::allowsMarketing($request) && $submission->capi_payload) {
+                    if ($this->capi->deliver($submission->capi_payload) === MetaDeliveryStatus::Accepted) {
+                        $metaEvent = $submission->meta_event ?? [];
+                        $metaEvent['capi_response'] = $this->capi->lastResponse();
+                        $submission->update(['capi_sent_at' => now(), 'meta_event' => $metaEvent]);
+                    }
+                }
+            } finally {
+                $lock->release();
+            }
+        } catch (\Throwable $exception) {
+            Log::warning('Lead tracking unavailable.', ['event_id' => $submission->submission_id, 'exception' => $exception::class]);
+        }
+    }
+
+    private function receiptEvent(Request $request, LeadSubmission $submission): array
+    {
+        $event = $submission->meta_event ?? [];
+        $event['meta_language_eligible'] = $this->metaLanguageEligible($submission);
+        if ($event['meta_language_eligible'] && ($event['marketing_consent_at_event'] ?? false)
+            && PrivacyConsent::allowsMarketing($request)) {
+            $submission->loadMissing('lead');
+            if ($submission->lead) {
+                $userData = $submission->capi_payload['data'][0]['user_data'] ?? [];
+                $event['receipt_data'] = [
+                    'email' => $submission->lead->email ?? '',
+                    'phone' => $submission->lead->phone ?? '',
+                    'first_name' => $submission->lead->first_name ?? '',
+                    'last_name' => $submission->lead->last_name ?? '',
+                    'external_id' => 'lead:'.$submission->lead->id,
+                    'fbp' => $userData['fbp'] ?? '',
+                    'fbc' => $userData['fbc'] ?? '',
+                    'content_id' => $event['custom_data']['content_ids'][0] ?? '',
+                    'currency' => 'USD',
+                    'price' => $event['custom_data']['value'] ?? null,
+                    'test_event_code' => '',
+                ];
+            }
+        }
+
+        return $event;
+    }
+
+    private function metaLanguageEligible(LeadSubmission $submission): bool
+    {
+        $submission->loadMissing('lead');
+        $event = $submission->meta_event ?? [];
+        if (array_key_exists('meta_language_eligible', $event)) {
+            return $event['meta_language_eligible'] === true;
+        }
+        $payload = $submission->lead?->payload ?? [];
+
+        return ($payload['preferred_contact_language'] ?? null) === 'English';
     }
 }

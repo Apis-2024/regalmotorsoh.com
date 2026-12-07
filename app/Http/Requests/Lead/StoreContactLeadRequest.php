@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Lead;
 
+use App\Support\ContactLeadSource;
+use Illuminate\Validation\Rule;
+
 final class StoreContactLeadRequest extends LeadRequest
 {
     public function authorize(): bool
@@ -19,7 +22,7 @@ final class StoreContactLeadRequest extends LeadRequest
         return [
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['nullable', 'string', 'max:255'],
-            'email' => ['nullable', 'email', 'max:255'],
+            'email' => ['required', 'email', 'max:255'],
             'phone' => ['required', 'string', 'max:255'],
             'subject' => ['nullable', 'string', 'max:255', 'not_in:Finance question,Finance application,Financing'],
             'message' => ['nullable', 'string', 'max:5000'],
@@ -35,7 +38,7 @@ final class StoreContactLeadRequest extends LeadRequest
             'monthly_payment' => ['prohibited'],
             'loan_amount' => ['prohibited'],
             'vehicle_id' => ['nullable', 'integer', 'exists:vehicles,id'],
-            'source' => ['nullable', 'string', 'in:hero,header,inventory_card,vehicle_detail,vehicle_sticky,mobile_sticky,footer,contact,home_final,mobile_menu,home_vehicle,inventory_empty'],
+            'source' => ['nullable', 'string', Rule::in(ContactLeadSource::values())],
         ];
     }
 }

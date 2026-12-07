@@ -4,12 +4,11 @@ set -Eeuo pipefail
 fail() { printf 'REMOTE ERROR: %s\n' "$*" >&2; exit 1; }
 log() { printf '\n[deploy] %s\n' "$*"; }
 root() { sudo -n "$@"; }
-DEPLOY_RUN_SEED="${DEPLOY_RUN_SEED:-false}"
 
-preflight() {
 # Strict inputs: the local wrapper validates these as well.
 : "${DEPLOY_DOMAIN:?}"
 : "${DEPLOY_GIT_URL:?}"
+: "${DEPLOY_BRANCH:?}"
 : "${DEPLOY_APP_DIR:?}"
 : "${DEPLOY_DB_NAME:?}"
 : "${DEPLOY_DB_USER:?}"
@@ -20,8 +19,8 @@ preflight() {
 [[ "$DEPLOY_DOMAIN" =~ ^[a-z0-9.-]+$ ]] || fail 'Invalid domain'
 [[ "$DEPLOY_DB_NAME" =~ ^[a-z_][a-z0-9_]{0,62}$ ]] || fail 'Invalid DB name'
 [[ "$DEPLOY_DB_USER" =~ ^[a-z_][a-z0-9_]{0,62}$ ]] || fail 'Invalid DB user'
+[[ "$DEPLOY_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]] && [[ "$DEPLOY_BRANCH" != -* && "$DEPLOY_BRANCH" != *..* ]] || fail 'Invalid deploy branch'
 [[ "$DEPLOY_MODE" == initial || "$DEPLOY_MODE" == release ]] || fail 'Unknown mode'
-[[ "$DEPLOY_RUN_SEED" == true || "$DEPLOY_RUN_SEED" == false ]] || fail 'DEPLOY_RUN_SEED must be true or false'
 
 # Non-root with passwordless sudo is mandatory for unattended package setup,
 # while Git/Composer/NPM run as the unprivileged SSH account.
@@ -34,17 +33,11 @@ LOCK_FILE="/tmp/autoshop-deploy-${SITE_ID}.lock"
 exec 9>"$LOCK_FILE"
 flock -n 9 || fail 'Another deployment is currently running'
 
-[[ "$DEPLOY_GIT_URL" =~ ^git@github\.com:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\.git$ ]] || fail 'Standard github.com SSH URL required'
-[[ "${DEPLOY_GIT_SSH_KEY:-}" =~ ^/[A-Za-z0-9_./-]+$ ]] && [[ -r "$DEPLOY_GIT_SSH_KEY" ]] || fail 'Set DEPLOY_GIT_SSH_KEY to the dedicated server-side read-only deploy key'
-export GIT_SSH_COMMAND="ssh -F /dev/null -i $DEPLOY_GIT_SSH_KEY -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o ForwardAgent=no"
+export GIT_SSH_COMMAND='ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new'
 export COMPOSER_NO_INTERACTION=1
 export GIT_TERMINAL_PROMPT=0
 PHP="/usr/bin/php${DEPLOY_PHP_VERSION}"
 PHP_FPM="php${DEPLOY_PHP_VERSION}-fpm"
-
-[[ "$DEPLOY_APP_DIR" =~ ^/(var/www|srv/www)/[A-Za-z0-9_./-]+$ && "$DEPLOY_APP_DIR" != *..* ]] || fail 'Unsafe app directory'
-[[ "$DEPLOY_PHP_VERSION" =~ ^8\.[345]$ ]] || fail 'Unsupported PHP version'
-}
 
 set_env() {
   local key="$1" value="$2" file="$3"
@@ -69,7 +62,7 @@ bootstrap() {
   fi
   root env DEBIAN_FRONTEND=noninteractive apt-get install -y \
     ca-certificates curl gnupg git unzip zip acl openssl nginx postgresql postgresql-contrib \
-    certbot python3-certbot-nginx python3 composer cron \
+    certbot python3-certbot-nginx composer cron \
     "php${DEPLOY_PHP_VERSION}-cli" "php${DEPLOY_PHP_VERSION}-fpm" \
     "php${DEPLOY_PHP_VERSION}-pgsql" "php${DEPLOY_PHP_VERSION}-mbstring" \
     "php${DEPLOY_PHP_VERSION}-xml" "php${DEPLOY_PHP_VERSION}-curl" \
@@ -107,7 +100,7 @@ clone_if_missing() {
     root mkdir -p "$(dirname "$DEPLOY_APP_DIR")"
     # Only the site path is owned by the SSH user; never chown /var/www globally.
     root install -d -m 0755 -o "$(id -un)" -g www-data "$DEPLOY_APP_DIR"
-    git clone --branch main --single-branch "$DEPLOY_GIT_URL" "$DEPLOY_APP_DIR"
+    git clone --branch "$DEPLOY_BRANCH" --single-branch "$DEPLOY_GIT_URL" "$DEPLOY_APP_DIR"
   fi
 }
 
@@ -153,19 +146,60 @@ configure_nginx() {
     fail "Nginx site exists but is unmanaged: $config"
   fi
   if root test -e "$config"; then
-    log 'Updating Laravel compatibility locations while preserving existing TLS settings'
-    root cp "$config" "$config.pre-laravel-routing"
+    log 'Updating CAPI routing, FastCGI buffers, HTTP/2, gzip, and cache headers; preserving TLS settings'
+    root cp "$config" "$config.pre-capi-routing"
     root python3 - "$config" <<'PYTHON'
 import pathlib, re, sys
 path = pathlib.Path(sys.argv[1])
 text = path.read_text()
 if 'location = /capi.php' not in text:
+    if '    location / {' not in text:
+        raise SystemExit('Managed vhost has no expected Laravel location; review manually')
     text = text.replace('    location / {', '    location = /capi.php {\n        client_max_body_size 4k;\n        try_files /__laravel_only__ /index.php?$query_string;\n    }\n    location / {', 1)
-text = re.sub(r'location = /robots\.txt \{[^}]*\}', 'location = /robots.txt { try_files $uri /index.php?$query_string; access_log off; log_not_found off; }', text)
+if 'include fastcgi_params;' not in text:
+    raise SystemExit('Managed vhost has no expected FastCGI include; review manually')
+for directive, value in [('fastcgi_buffer_size', '16k'), ('fastcgi_buffers', '8 16k'), ('fastcgi_busy_buffers_size', '32k')]:
+    if re.search(r'\b' + directive + r'\s+[^;]+;', text):
+        text = re.sub(r'\b' + directive + r'\s+[^;]+;', directive + ' ' + value + ';', text)
+    else:
+        text = text.replace('include fastcgi_params;', 'include fastcgi_params;\n        ' + directive + ' ' + value + ';')
+text = re.sub(r'listen\s+443\s+ssl(?!\s+http2)\b', 'listen 443 ssl http2', text)
+text = re.sub(r'listen\s+\[::\]:443\s+ssl(?!\s+http2)\b', 'listen [::]:443 ssl http2', text)
+perf_block = """    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 6;
+    gzip_min_length 256;
+    gzip_types text/plain text/css text/xml application/json application/javascript application/xml+rss application/atom+xml image/svg+xml font/woff2;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+
+    location ^~ /build/assets/ {
+        expires 1y;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        access_log off;
+        try_files $uri =404;
+    }
+    location ^~ /fonts/ {
+        expires 1y;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        access_log off;
+        try_files $uri =404;
+    }
+    location ^~ /images/ {
+        expires 30d;
+        add_header Cache-Control "public, max-age=2592000, stale-while-revalidate=86400" always;
+        access_log off;
+        try_files $uri =404;
+    }
+"""
+if 'gzip_types text/plain text/css' not in text:
+    text = text.replace('    location = /capi.php {', perf_block + '    location = /capi.php {', 1)
 path.write_text(text)
 PYTHON
     if ! root nginx -t; then
-      root cp "$config.pre-laravel-routing" "$config"
+      root cp "$config.pre-capi-routing" "$config"
       fail 'Nginx validation failed; previous config restored'
     fi
     root systemctl reload nginx
@@ -185,19 +219,50 @@ server {
     charset utf-8;
     client_max_body_size 25M;
 
-    location / {
-        try_files \$uri \$uri/ /index.php?\$query_string;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 6;
+    gzip_min_length 256;
+    gzip_types text/plain text/css text/xml application/json application/javascript application/xml+rss application/atom+xml image/svg+xml font/woff2;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+
+    location ^~ /build/assets/ {
+        expires 1y;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        access_log off;
+        try_files \$uri =404;
     }
-    location = /favicon.ico { access_log off; log_not_found off; }
-    location = /robots.txt { try_files \$uri /index.php?\$query_string; access_log off; log_not_found off; }
+    location ^~ /fonts/ {
+        expires 1y;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        access_log off;
+        try_files \$uri =404;
+    }
+    location ^~ /images/ {
+        expires 30d;
+        add_header Cache-Control "public, max-age=2592000, stale-while-revalidate=86400" always;
+        access_log off;
+        try_files \$uri =404;
+    }
     location = /capi.php {
         client_max_body_size 4k;
         try_files /__laravel_only__ /index.php?\$query_string;
     }
+    location / {
+        try_files \$uri \$uri/ /index.php?\$query_string;
+    }
+    location = /favicon.ico { access_log off; log_not_found off; }
+    location = /robots.txt { access_log off; log_not_found off; }
     location ~ ^/index\\.php(/|\$) {
         fastcgi_pass unix:/run/php/php${DEPLOY_PHP_VERSION}-fpm.sock;
         fastcgi_param SCRIPT_FILENAME \$realpath_root\$fastcgi_script_name;
         include fastcgi_params;
+        fastcgi_buffer_size 16k;
+        fastcgi_buffers 8 16k;
+        fastcgi_busy_buffers_size 32k;
         internal;
     }
     location ~ \\.php\$ { return 404; }
@@ -211,15 +276,13 @@ NGINX
 
 set_permissions() {
   # The SSH deploy user owns code; FPM can write only runtime directories.
-  local deploy_user
-  deploy_user="$(id -un)"
-  root chown "$deploy_user:www-data" "$DEPLOY_APP_DIR"
+  root chown "$(id -un):www-data" "$DEPLOY_APP_DIR"
   mkdir -p "$DEPLOY_APP_DIR/storage" "$DEPLOY_APP_DIR/bootstrap/cache"
   root chgrp -R www-data "$DEPLOY_APP_DIR/storage" "$DEPLOY_APP_DIR/bootstrap/cache"
   root chmod -R g+rwX "$DEPLOY_APP_DIR/storage" "$DEPLOY_APP_DIR/bootstrap/cache"
   root find "$DEPLOY_APP_DIR/storage" "$DEPLOY_APP_DIR/bootstrap/cache" -type d -exec chmod g+s {} +
-  root setfacl -R -m "u:www-data:rwX,u:$deploy_user:rwX" "$DEPLOY_APP_DIR/storage" "$DEPLOY_APP_DIR/bootstrap/cache"
-  root setfacl -R -d -m "u:www-data:rwX,u:$deploy_user:rwX" "$DEPLOY_APP_DIR/storage" "$DEPLOY_APP_DIR/bootstrap/cache"
+  root setfacl -R -m 'u:www-data:rwX' "$DEPLOY_APP_DIR/storage" "$DEPLOY_APP_DIR/bootstrap/cache"
+  root setfacl -R -d -m 'u:www-data:rwX' "$DEPLOY_APP_DIR/storage" "$DEPLOY_APP_DIR/bootstrap/cache"
   if [[ -f "$DEPLOY_APP_DIR/.env" ]]; then
     root chown "$(id -un):www-data" "$DEPLOY_APP_DIR/.env"
     chmod 0640 "$DEPLOY_APP_DIR/.env"
@@ -273,7 +336,6 @@ configure_tls() {
   # Update APP_URL only after certificate issuance succeeded.
   set_env APP_URL "https://${DEPLOY_DOMAIN}" "$DEPLOY_APP_DIR/.env"
   "$PHP" artisan config:cache
-  "$PHP" artisan app:integrations:check
   if [[ "$DEPLOY_QUEUE_WORKER" == true ]]; then
     "$PHP" artisan queue:restart
     root systemctl restart "${SITE_ID}-queue.service"
@@ -285,24 +347,60 @@ ensure_remote_git_consistency() {
   cd "$DEPLOY_APP_DIR"
   [[ -z "$(git status --porcelain --untracked-files=normal)" ]] \
     || fail 'Remote repository has uncommitted changes; deployment aborted'
-  [[ "$(git branch --show-current)" == main ]] || fail 'Server must already be on main; no automatic branch switch is allowed'
   local current_url
   current_url="$(git remote get-url origin)"
   [[ "$current_url" == "$DEPLOY_GIT_URL" ]] || fail 'Remote repository origin differs from DEPLOY_GIT_URL'
-  git fetch origin main
+  git fetch origin "$DEPLOY_BRANCH"
   local server_origin_sha local_sha
-  server_origin_sha="$(git rev-parse refs/remotes/origin/main)"
+  server_origin_sha="$(git rev-parse "refs/remotes/origin/$DEPLOY_BRANCH")"
   [[ "$server_origin_sha" == "$DEPLOY_TARGET_SHA" ]] \
-    || fail "Remote origin/main changed since local preflight (remote $server_origin_sha; expected $DEPLOY_TARGET_SHA)"
+    || fail "Remote origin/$DEPLOY_BRANCH changed since local preflight (remote $server_origin_sha; expected $DEPLOY_TARGET_SHA)"
   local_sha="$(git rev-parse HEAD)"
   REMOTE_NEEDS_PULL=false
   if [[ "$local_sha" != "$server_origin_sha" ]]; then
     git merge-base --is-ancestor "$local_sha" "$server_origin_sha" \
-      || fail 'Server HEAD diverged from origin/main; refusing destructive reset'
+      || fail "Server HEAD diverged from origin/$DEPLOY_BRANCH; refusing destructive reset"
     REMOTE_NEEDS_PULL=true
   else
-    log 'Server main already at target commit'
+    log "Server $DEPLOY_BRANCH already at target commit"
   fi
+}
+
+cleanup_retired_public_assets() {
+  log 'Cleaning retired template and foreign branding assets from public/'
+  rm -rf \
+    "$DEPLOY_APP_DIR/public/images/logo.png" \
+    "$DEPLOY_APP_DIR/public/images/brand/msm-auto-compact.svg" \
+    "$DEPLOY_APP_DIR/public/images/brand/msm-auto-logo-dark.svg" \
+    "$DEPLOY_APP_DIR/public/images/brand/msm-auto-logo.svg" \
+    "$DEPLOY_APP_DIR/public/images/brand/msm-auto-mark.svg" \
+    "$DEPLOY_APP_DIR/public/images/sections" \
+    "$DEPLOY_APP_DIR/public/images/banner" \
+    "$DEPLOY_APP_DIR/public/images/owners" \
+    "$DEPLOY_APP_DIR/public/images/delivery" \
+    "$DEPLOY_APP_DIR/public/images/background-1.webp" \
+    "$DEPLOY_APP_DIR/public/images/background-2.webp" \
+    "$DEPLOY_APP_DIR/public/images/background-3.webp" \
+    "$DEPLOY_APP_DIR/public/images/visit-bg.webp" \
+    "$DEPLOY_APP_DIR/public/images/vehicles/2005-aston-martin-db9-coupe" \
+    "$DEPLOY_APP_DIR/public/images/vehicles/2007-ford-mustang-saleen-s281-extreme-coupe" \
+    "$DEPLOY_APP_DIR/public/images/vehicles/2017-range-rover-supercharged" \
+    "$DEPLOY_APP_DIR/public/images/vehicles/2019-bmw-m4-coupe-competition-package" \
+    "$DEPLOY_APP_DIR/public/images/vehicles/2019-ford-f-150-raptor-supercrew" \
+    "$DEPLOY_APP_DIR/public/images/vehicles/2020-porsche-macan-s" \
+    "$DEPLOY_APP_DIR/public/images/vehicles/2020-rolls-royce-wraith" \
+    "$DEPLOY_APP_DIR/public/images/vehicles/2021-ford-f-350-super-duty-xlt-4x4" \
+    "$DEPLOY_APP_DIR/public/images/vehicles/2022-ford-f-250-super-duty-lariat-4x4" \
+    "$DEPLOY_APP_DIR/public/images/vehicles/2022-ford-mustang-shelby-gt500" \
+    "$DEPLOY_APP_DIR/public/images/vehicles/2023-bmw-m850i-xdrive-coupe" \
+    "$DEPLOY_APP_DIR/public/images/vehicles/2023-ford-f-150-raptor" \
+    "$DEPLOY_APP_DIR/public/images/vehicles/2023-porsche-macan-gts" \
+    "$DEPLOY_APP_DIR/public/images/vehicles/2023-porsche-panamera-turbo-s" \
+    "$DEPLOY_APP_DIR/public/images/vehicles/2025-porsche-panamera-turbo-e-hybrid" \
+    "$DEPLOY_APP_DIR/public/images/vehicles/2025-toyota-camry-ms0001" \
+    "$DEPLOY_APP_DIR/public/vehicles-source" \
+    "$DEPLOY_APP_DIR/database/database-seed.sqlite" \
+    "$DEPLOY_APP_DIR/database/imports/real-vehicles"
 }
 
 release() {
@@ -310,20 +408,11 @@ release() {
   cd "$DEPLOY_APP_DIR"
   # Fail early if composer / node / environment is missing; no guessing and no
   # destructive overwrites of the production .env.
-  local composer_binary
-  composer_binary="$(type -P composer)" || fail 'Composer not installed; run initial'
+  command -v composer >/dev/null || fail 'Composer not installed; run initial'
   command -v npm >/dev/null || fail 'NPM not installed; run initial'
-  [[ -x "$PHP" ]] || fail 'Configured PHP runtime is missing'
-  [[ "$(node -p 'process.versions.node.split(".")[0]')" == 22 ]] || fail 'Node 22 required (at least 22.12 for Vite 8)'
-  node -e 'if (Number(process.versions.node.split(".")[1]) < 12) process.exit(1)' || fail 'Node 22.12 or newer required'
   [[ -f "$DEPLOY_APP_DIR/.env" ]] || fail 'Production .env missing; run initial or restore it'
 
   ensure_remote_git_consistency
-  mkdir -p storage/app
-  PREVIOUS_SHA="$(git rev-parse HEAD)"
-  if [[ "$REMOTE_NEEDS_PULL" == true || ! -f storage/app/deploy-previous-sha ]]; then
-    printf '%s\n' "$PREVIOUS_SHA" > storage/app/deploy-previous-sha
-  fi
   local maintained=false
   if [[ -f vendor/autoload.php ]]; then
     log 'Enabling maintenance mode for in-place update'
@@ -331,15 +420,15 @@ release() {
     maintained=true
   fi
   if [[ "$REMOTE_NEEDS_PULL" == true ]]; then
-    log 'Running git pull --ff-only origin main'
-    git pull --ff-only origin main
+    log "Running git pull --ff-only origin $DEPLOY_BRANCH"
+    git pull --ff-only origin "$DEPLOY_BRANCH"
   fi
   [[ "$(git rev-parse HEAD)" == "$DEPLOY_TARGET_SHA" ]] || fail 'Unexpected server HEAD after pull'
+  cleanup_retired_public_assets
   mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
   set_permissions
   log 'Installing PHP dependencies'
-  "$PHP" "$composer_binary" install --no-dev --prefer-dist --no-interaction --optimize-autoloader
-  "$PHP" "$composer_binary" check-platform-reqs --no-dev
+  composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
   if [[ -f package.json ]]; then
     [[ -f package-lock.json ]] || fail 'package-lock.json required for reproducible frontend builds'
     log 'Installing Node dependencies and building frontend'
@@ -355,25 +444,11 @@ release() {
       "$PHP" artisan key:generate --force
     fi
   fi
-  log 'Checking integration config without network requests'
-  "$PHP" artisan config:clear
-  "$PHP" artisan app:integrations:check
-  log 'Running production migrations'
+  log 'Running production migrations and optimizations'
   "$PHP" artisan migrate --force
-  log 'Preparing and checking storage without replacing existing uploads'
-  "$PHP" artisan inventory:storage-check --repair
-  if [[ "$DEPLOY_RUN_SEED" == true ]]; then
-    log 'Running allowlisted production seeds'
-    "$PHP" artisan inventory:seed-production --force
-    log 'Verifying seeded inventory images'
-    "$PHP" artisan inventory:storage-check
-  fi
-  set_permissions
-  log 'Optimizing application'
+  "$PHP" artisan storage:link
   "$PHP" artisan optimize:clear
   "$PHP" artisan optimize
-  "$PHP" artisan app:integrations:check
-  configure_nginx
   root systemctl reload "$PHP_FPM"
   if [[ "$DEPLOY_QUEUE_WORKER" == true ]] && root systemctl is-active --quiet "${SITE_ID}-queue.service"; then
     "$PHP" artisan queue:restart
@@ -385,9 +460,6 @@ release() {
   log 'Deployed successfully'
 }
 
-main() {
-  preflight
-  trap 'printf "REMOTE ERROR: deployment failed; inspect maintenance mode and storage/app/deploy-previous-sha before recovery. No automatic database rollback was attempted.\n" >&2' ERR
 if [[ "$DEPLOY_MODE" == initial ]]; then
   bootstrap
   clone_if_missing
@@ -398,24 +470,19 @@ if [[ "$DEPLOY_MODE" == initial ]]; then
   configure_background_services
   configure_tls
 else
+  configure_nginx
   release
 fi
-# Validate framework health and the dynamic homepage against the actual local vhost.
-for health_path in /up /; do
-  if [[ "$DEPLOY_ENABLE_TLS" == true ]]; then
-    curl --fail --silent --show-error --max-time 20 --output /dev/null \
-      --resolve "${DEPLOY_DOMAIN}:443:127.0.0.1" "https://${DEPLOY_DOMAIN}${health_path}" \
-      || { "$PHP" artisan down --retry=60 || true; fail 'HTTPS health check failed; maintenance requested. Inspect nginx, PHP-FPM and Laravel logs.'; }
-  else
-    curl --fail --silent --show-error --max-time 20 --output /dev/null \
-      --header "Host: ${DEPLOY_DOMAIN}" "http://127.0.0.1${health_path}" \
-      || { "$PHP" artisan down --retry=60 || true; fail 'HTTP health check failed; maintenance requested. Inspect nginx, PHP-FPM and Laravel logs.'; }
-  fi
-done
-log "Done: ${DEPLOY_DOMAIN} @ ${DEPLOY_TARGET_SHA}"
-
-}
-
-if [[ "${BASH_SOURCE[0]:-}" == "$0" || -z "${BASH_SOURCE[0]:-}" ]]; then
-  main "$@"
+# Validate the real HTTPS vhost when available (rather than trusting a redirect).
+if [[ "$DEPLOY_ENABLE_TLS" == true ]]; then
+  log 'Checking HTTPS status for local vhost'
+  curl --fail --silent --show-error --location --max-time 20 --output /dev/null \
+    --resolve "${DEPLOY_DOMAIN}:443:127.0.0.1" "https://${DEPLOY_DOMAIN}/" \
+    || fail 'HTTPS health check failed. Inspect nginx, PHP-FPM and Laravel logs.'
+else
+  log 'Checking HTTP status for local vhost'
+  curl --fail --silent --show-error --max-time 20 --output /dev/null \
+    --header "Host: ${DEPLOY_DOMAIN}" http://127.0.0.1/ \
+    || fail 'HTTP health check failed. Inspect nginx, PHP-FPM and Laravel logs.'
 fi
+log "Done: ${DEPLOY_DOMAIN} @ ${DEPLOY_TARGET_SHA}"

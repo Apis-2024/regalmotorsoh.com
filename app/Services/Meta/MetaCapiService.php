@@ -12,8 +12,15 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-final readonly class MetaCapiService
+final class MetaCapiService
 {
+    private ?array $lastResponse = null;
+
+    public function lastResponse(): ?array
+    {
+        return $this->lastResponse;
+    }
+
     public function sendLead(
         Request $request,
         string $eventId,
@@ -27,31 +34,22 @@ final readonly class MetaCapiService
             return MetaDeliveryStatus::ConsentRequired;
         }
 
-        if (! config('services.meta.capi_enabled')) {
-            return MetaDeliveryStatus::Disabled;
+        if (($leadData['preferred_contact_language'] ?? null) !== 'English') {
+            Log::info('Meta CAPI skipped: preferred contact language is not English.');
+
+            return MetaDeliveryStatus::LanguageExcluded;
         }
 
-        $pixelId = config('services.meta.pixel_id');
-        $accessToken = config('services.meta.capi_access_token');
-        $graphApiVersion = config('services.meta.graph_api_version', 'v25.0');
+        return $this->deliver($this->leadPayload($request, $eventId, $formType, $leadData));
+    }
 
-        if (! is_string($pixelId) || ! preg_match('/\A[0-9]+\z/', $pixelId)
-            || ! is_string($accessToken) || trim($accessToken) === ''
-            || ! is_string($graphApiVersion) || ! preg_match('/\Av[0-9]+\.0\z/', $graphApiVersion)) {
-            Log::warning('Meta CAPI skipped: required configuration is missing or invalid.');
-
-            return MetaDeliveryStatus::InvalidConfiguration;
-        }
-
-        if (app()->environment('production') && filled(config('services.meta.capi_test_event_code'))) {
-            Log::warning('Meta CAPI test code is forbidden in production.');
-
-            return MetaDeliveryStatus::InvalidConfiguration;
-        }
-
+    public function leadPayload(Request $request, string $eventId, string $formType, array $leadData = []): array
+    {
         $userData = array_filter([
             'client_ip_address' => $request->ip(),
             'client_user_agent' => $request->userAgent(),
+            'external_id' => isset($leadData['external_id']) && is_string($leadData['external_id']) && $leadData['external_id'] !== ''
+                ? [hash('sha256', $leadData['external_id'])] : null,
             'em' => $this->hashEmail($leadData['email'] ?? null),
             'ph' => $this->hashPhone($leadData['phone'] ?? null),
             'fn' => $this->hashName($leadData['first_name'] ?? null),
@@ -65,7 +63,7 @@ final readonly class MetaCapiService
             'content_ids' => $contentId !== null ? [(string) $contentId] : null,
             'content_type' => $contentId !== null ? 'product' : null,
             'form_type' => $formType,
-            'lead_type' => $leadData['lead_type'] ?? 'form',
+            'lead_type' => $leadData['lead_type'] ?? ($formType === 'vehicle_inquiry' ? 'quote' : 'form'),
             'content_name' => $leadData['content_name'] ?? null,
             'content_category' => $formType,
             'vehicle_id' => $leadData['vehicle_id'] ?? null,
@@ -95,6 +93,40 @@ final readonly class MetaCapiService
             ],
         ];
 
+        return $payload;
+    }
+
+    public function deliver(array $payload): MetaDeliveryStatus
+    {
+        $this->lastResponse = null;
+        $eventId = $payload['data'][0]['event_id'];
+        $formType = $payload['data'][0]['custom_data']['form_type'];
+        if (! config('services.meta.capi_enabled')) {
+            return MetaDeliveryStatus::Disabled;
+        }
+
+        $pixelId = config('services.meta.pixel_id');
+        $accessToken = config('services.meta.capi_access_token');
+        $graphApiVersion = config('services.meta.graph_api_version', 'v25.0');
+
+        if (! is_string($pixelId) || ! preg_match('/\A[0-9]+\z/', $pixelId)
+            || ! is_string($accessToken) || trim($accessToken) === ''
+            || ! is_string($graphApiVersion) || ! preg_match('/\Av[0-9]+\.0\z/', $graphApiVersion)) {
+            Log::warning('Meta CAPI skipped: required configuration is missing or invalid.');
+
+            return MetaDeliveryStatus::InvalidConfiguration;
+        }
+
+        if (app()->environment('production') && filled(config('services.meta.capi_test_event_code'))) {
+            Log::warning('Meta CAPI test code is forbidden in production.');
+
+            return MetaDeliveryStatus::InvalidConfiguration;
+        }
+
+        if (($payload['data'][0]['event_time'] ?? 0) < time() - 604800) {
+            return MetaDeliveryStatus::Rejected;
+        }
+
         $testEventCode = config('services.meta.capi_test_event_code');
 
         if (is_string($testEventCode) && $testEventCode !== '') {
@@ -111,6 +143,9 @@ final readonly class MetaCapiService
 
                 return MetaDeliveryStatus::Rejected;
             }
+
+            $metaResponse = $response->json();
+            $this->lastResponse = array_intersect_key($metaResponse, array_flip(['events_received', 'messages', 'fbtrace_id']));
 
             return MetaDeliveryStatus::Accepted;
         } catch (\Throwable $exception) {
@@ -158,7 +193,10 @@ final readonly class MetaCapiService
         if (! is_string($normalized) || $normalized === '') {
             return null;
         }
-        if (strlen($normalized) === 10) {
+        if (str_starts_with(trim($phone), '00')) {
+            $normalized = substr($normalized, 2);
+        }
+        if (strlen($normalized) === 10 && ! str_starts_with(trim($phone), '+') && ! str_starts_with(trim($phone), '00')) {
             $normalized = '1'.$normalized;
         }
 
@@ -173,7 +211,7 @@ final readonly class MetaCapiService
             return null;
         }
 
-        return hash('sha256', mb_strtolower(preg_replace('/\s+/', '', trim($name))));
+        return hash('sha256', mb_strtolower(preg_replace('/[\s\p{P}\p{S}\d]+/u', '', trim($name))));
     }
 
     private function metaCookie(mixed $value): ?string

@@ -38,18 +38,9 @@ final class ProcessVehicleImagesCommand extends Command
 
     private ImageManager $imageManager;
 
-    /**
-     * @throws InvalidArgumentException
-     */
-    public function __construct()
-    {
-        parent::__construct();
-
-        $this->imageManager = ImageManager::usingDriver(Driver::class);
-    }
-
     public function handle(): int
     {
+        $this->imageManager = ImageManager::usingDriver(Driver::class);
         $source = rtrim((string)$this->argument('source'), DIRECTORY_SEPARATOR);
         $quality = max(1, min(100, (int)$this->option('quality')));
 

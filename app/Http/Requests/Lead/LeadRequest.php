@@ -14,8 +14,11 @@ abstract class LeadRequest extends FormRequest
         $phone = $this->input('phone');
         if (is_string($phone) && preg_match('/\A\+?[0-9().\s-]+\z/', $phone)) {
             $digits = preg_replace('/\D/', '', $phone);
-            // Preserve the supplied country code; local numbers are not guessed.
-            $this->merge(['phone' => (str_starts_with(trim($phone), '+') ? '+' : '').$digits]);
+            // Accept local US numbers or +1-prefixed values and persist the 10-digit national number.
+            if (strlen($digits) === 11 && str_starts_with($digits, '1')) {
+                $digits = substr($digits, 1);
+            }
+            $this->merge(['phone' => $digits]);
         }
     }
 
@@ -25,10 +28,11 @@ abstract class LeadRequest extends FormRequest
             'submission_id' => ['required', 'uuid'],
             'website' => ['nullable', 'string', 'max:0'],
             ...$this->leadRules(),
+            'preferred_contact_language' => ['required', 'string', 'in:English,Español'],
             'phone' => ['bail', 'required', 'string', 'max:32', function (string $attribute, mixed $value, Closure $fail): void {
                 $digits = preg_replace('/\D/', '', (string) $value);
-                if (! preg_match('/\A\+?[0-9().\s-]+\z/', (string) $value) || strlen($digits) < 10 || strlen($digits) > 15) {
-                    $fail('Enter a valid phone number with 10 to 15 digits.');
+                if (! preg_match('/\A[0-9]{10}\z/', (string) $value) || strlen($digits) !== 10) {
+                    $fail('Enter a valid 10-digit US phone number.');
                 }
             }],
         ];

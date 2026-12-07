@@ -1,6 +1,9 @@
 import { useForm } from '@inertiajs/vue3';
+import { formatUsPhoneInput, formatUsPhoneValue } from '@/Support/usPhone';
 
 export const newSubmissionId = () => crypto.randomUUID();
+
+export { formatUsPhoneInput, formatUsPhoneValue };
 
 export const useLeadForm = (fields) => {
     const form = useForm({ ...fields, submission_id: newSubmissionId(), website: '' });

@@ -38,7 +38,6 @@ final class ContactController extends Controller
             $validated['vehicle_make'] = $vehicle->make?->name;
             $validated['vehicle_model'] = $vehicle->vehicleModel?->name;
             $validated['stock_number'] = $vehicle->stock_number;
-            $validated['vin'] = $vehicle->vin;
             $validated['vehicle_url'] = url('/inventory/'.$vehicle->slug);
             $validated['subject'] = 'Vehicle inquiry: '.$vehicle->name;
         }

@@ -24,7 +24,7 @@ final class PrivacyConsentController extends Controller
         $consent = [
             'necessary' => true,
             'analytics' => (bool) $choice['analytics'],
-            'marketing' => (bool) $choice['marketing'],
+            'marketing' => (bool) $choice['marketing'] && $request->header('Sec-GPC') !== '1',
             'policy_version' => PrivacyConsent::VERSION,
             'updated_at' => now()->toIso8601String(),
         ];
@@ -41,6 +41,7 @@ final class PrivacyConsentController extends Controller
             'lax',
         ));
 
+        Cookie::queue(Cookie::forget(PrivacyConsent::LEGACY_COOKIE));
         Cookie::queue(Cookie::forget('cookie_consent_status'));
         Cookie::queue(Cookie::forget('cookie_marketing_consent'));
 

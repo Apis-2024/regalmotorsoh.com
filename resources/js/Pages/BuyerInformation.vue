@@ -1,28 +1,162 @@
 <script setup>
-import PhotoHero from "@/Components/PhotoHero.vue";
 import { computed, inject } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import SiteLayout from '@/Layouts/SiteLayout.vue';
 import SeoHead from '@/Components/SeoHead.vue';
 import Icon from '@/Components/Icon.vue';
-import FaqAccordion from '@/Components/FaqAccordion.vue';
+import PageBanner from '@/Components/PageBanner.vue';
 
 defineOptions({ layout: SiteLayout });
-const props = defineProps({ information: { type: Object, required: true } });
-const openContactModal = inject('openContactModal');
+
+const props = defineProps({
+    information: { type: Object, required: true },
+});
+
 const site = computed(() => usePage().props.site || {});
-const openInquiry = () => openContactModal({source: 'buyer_information', subject: props.information.subject, vehicleFields: true});
+const openContactModal = inject('openContactModal');
+const isWarranty = computed(() => String(props.information?.title || '').toLowerCase().includes('warranty'));
+const companionLink = computed(() => isWarranty.value
+    ? { href: '/guarantee', label: '72-Hour / 250-Mile Guarantee' }
+    : { href: '/warranty', label: '90-Day / 3,000-Mile Limited Warranty' });
+
+const checklistDocs = computed(() => isWarranty.value
+    ? [
+        'Federal Buyers Guide displayed for the specific vehicle',
+        'Written 90-day / 3,000-mile limited warranty schedule & exclusions',
+        'Signed bill of sale showing purchase date and starting mileage',
+        'Administrator claim authorization instructions before any repair work',
+    ]
+    : [
+        'Written 72-hour / 250-mile guarantee agreement for your stock number',
+        'Recorded delivery timestamp and starting odometer documentation',
+        'Return notice, inspection, keys, and condition requirements',
+        'Signed direct-purchase closing receipt and dealership contact details',
+    ]);
 </script>
 
 <template>
-    <SeoHead :title="information.title" :description="`${information.description} Contact ${site.name} for written details.`" />
-    <PhotoHero :image="information.image" :eyebrow="information.eyebrow" :title="information.title" :description="information.description"><button type="button" class="btn-primary" @click="openInquiry">Ask a question ↗</button><Link href="/inventory" class="btn-light">Browse inventory</Link></PhotoHero>
-    <section class="border-b border-border bg-white"><div class="site-container grid gap-6 py-8 md:grid-cols-3"><div v-for="([label, text], index) in information.highlights" :key="label" class="flex gap-4"><span class="text-sm font-bold text-brand">0{{ index + 1 }}</span><div><p class="text-xs font-bold uppercase tracking-widest text-text-muted">{{ label }}</p><p class="mt-2 text-lg font-bold">{{ text }}</p></div></div></div></section>
-    <section class="site-section"><div class="site-container"><div class="max-w-3xl"><p class="eyebrow">The details</p><h2 class="mt-4 heading-lg">{{ information.detail_title || information.headline }}</h2><p class="mt-5 text-lg leading-8 text-text-muted">{{ information.overview }}</p></div><div class="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3"><article v-for="([title, text], index) in information.sections" :key="title" class="rounded-xl border border-border bg-white p-6 sm:p-8"><div class="flex items-center justify-between gap-4"><span class="text-xs font-bold text-brand">{{ String(index + 1).padStart(2, '0') }}</span><Icon name="arrow-right" class="text-brand" /></div><h3 class="mt-5 text-xl font-bold leading-snug">{{ title }}</h3><p class="mt-4 text-sm leading-7 text-text-muted">{{ text }}</p></article></div></div></section>
-    <section v-if="information.feature_rows" class="site-section border-y border-border bg-white"><div class="site-container grid gap-10 lg:grid-cols-[.8fr_1.2fr]"><div><p class="eyebrow">Read the written terms</p><h2 class="mt-4 heading-lg">{{ information.feature_title }}</h2><p class="mt-6 leading-8 text-text-muted">{{ information.feature_intro }}</p></div><dl class="overflow-hidden rounded-xl border border-border"><div v-for="[label, text] in information.feature_rows" :key="label" class="grid gap-3 border-b border-border p-6 last:border-0 sm:grid-cols-[140px_1fr]"><dt class="font-bold">{{ label }}</dt><dd class="text-sm leading-7 text-text-muted">{{ text }}</dd></div></dl></div></section>
-    <section v-if="information.exclusions" class="site-section"><div class="site-container"><p class="eyebrow">Important conditions</p><h2 class="mt-4 heading-lg">{{ information.exclusions_title }}</h2><p class="mt-6 max-w-3xl leading-8 text-text-muted">{{ information.exclusions_intro }}</p><div class="mt-8 grid gap-5 lg:grid-cols-3"><article v-for="[title, text] in information.exclusions" :key="title" class="rounded-xl border-l-4 border-brand bg-white p-6"><h3 class="text-xl font-bold">{{ title }}</h3><p class="mt-4 text-sm leading-7 text-text-muted">{{ text }}</p></article></div></div></section>
-    <section v-if="information.steps" class="site-section bg-ink text-white"><div class="site-container"><div class="max-w-3xl"><p class="eyebrow text-brand-light">Step by step</p><h2 class="mt-4 heading-lg">{{ information.process_title }}</h2><p class="mt-6 leading-8 text-white/80">{{ information.process_intro }}</p></div><ol class="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4"><li v-for="([title, text], index) in information.steps" :key="title" class="rounded-xl border border-white/20 p-6"><span class="text-3xl font-bold text-brand-light">{{ String(index + 1).padStart(2, '0') }}</span><h3 class="mt-5 text-xl font-bold">{{ title }}</h3><p class="mt-4 text-sm leading-7 text-white/80">{{ text }}</p></li></ol></div></section>
-    <section id="inquiry" class="site-section scroll-mt-32 bg-white"><div class="site-container grid gap-10 lg:grid-cols-[.8fr_1.2fr]"><div><p class="eyebrow">Talk with {{ site.name }}</p><h2 class="mt-4 heading-lg">{{ information.inquiry_title }}</h2><p class="mt-6 max-w-md leading-8 text-text-muted">Include the vehicle of interest and stock number or VIN, if known. We’ll use those details to respond to your question.</p><a :href="`tel:${site.phone_tel}`" class="btn-secondary mt-7"><Icon name="phone" />{{ site.phone }}</a><a :href="`mailto:${site.email}`" class="mt-5 block break-all font-semibold underline underline-offset-4">{{ site.email }}</a></div><div class="rounded-xl border border-border bg-surface-muted p-6 sm:p-9"><p class="eyebrow">Your question, in context</p><h3 class="mt-4 text-2xl font-bold">Ask about the details that matter.</h3><p class="mt-4 leading-7 text-text-muted">Send your question along with the vehicle name and stock number or VIN. Our team can follow up about the information you need.</p><button type="button" class="btn-primary mt-7" @click="openInquiry">Send a request ↗</button></div></div></section>
-    <section class="site-section"><div class="site-container grid gap-10 lg:grid-cols-[.7fr_1.3fr]"><div><p class="eyebrow">Good to know</p><h2 class="mt-4 heading-lg">Frequently asked questions.</h2></div><FaqAccordion :items="information.faqs" /></div></section>
-    <section class="bg-ink text-white"><div class="site-container py-14"><div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between"><div><p class="eyebrow text-brand-light">Your next step</p><h2 class="mt-3 text-3xl font-bold">Explore a vehicle. Ask for the details.</h2></div><button type="button" class="btn-primary" @click="openInquiry">Contact our team <Icon name="arrow-right" /></button></div><nav aria-label="Related buyer information" class="mt-10 grid gap-3 border-t border-white/20 pt-8 sm:grid-cols-2 lg:grid-cols-4"><Link v-for="item in [[site.warranty_title, '/warranty'], [site.guarantee_title, '/guarantee'], ['Delivery', '/nationwide-delivery'], ['Browse Inventory', '/inventory']]" :key="item[1]" :href="item[1]" class="flex items-center justify-between gap-3 rounded-lg border border-white/20 px-5 py-4 text-sm font-semibold hover:border-brand-light">{{ item[0] }}<Icon name="arrow-right" /></Link></nav></div></section>
+    <SeoHead
+        :title="information.title"
+        :description="`${information.description} Contact ${site.short_name} in ${site.city}, ${site.state}.`"
+    />
+
+    <PageBanner
+        :eyebrow="information.eyebrow"
+        :title="information.title"
+        :description="information.description"
+        action-label="Browse Inventory"
+        action-href="/inventory"
+        :breadcrumb="isWarranty ? 'Warranty' : 'Guarantee'"
+        :variant="isWarranty ? 'warranty' : 'guarantee'"
+    />
+
+    <!-- Key Policy Metrics Strip -->
+    <section class="buyer-highlight-strip" :class="{ 'is-guarantee': !isWarranty }">
+        <div class="site-container">
+            <article v-for="([label, text], index) in information.highlights" :key="label">
+                <span>0{{ index + 1 }}</span>
+                <div>
+                    <p>{{ label }}</p>
+                    <strong>{{ text }}</strong>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <!-- Policy Details Cards -->
+    <section class="site-section buyer-details">
+        <div class="site-container">
+            <div class="buyer-details-heading">
+                <div>
+                    <p class="dealer-kicker">{{ isWarranty ? 'Coverage Terms Overview' : 'Return Policy Overview' }}</p>
+                    <h2>{{ information.headline }}</h2>
+                </div>
+                <p>{{ information.overview }}</p>
+            </div>
+
+            <div class="buyer-card-grid" :class="{ 'is-stacked': !isWarranty }">
+                <article v-for="([title, text], index) in information.sections" :key="title">
+                    <span>{{ String(index + 1).padStart(2, '0') }}</span>
+                    <div>
+                        <h3>{{ title }}</h3>
+                        <p>{{ text }}</p>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- Balanced 2-Column Process & Document Checklist Section -->
+    <section class="site-section buyer-process">
+        <div class="site-container buyer-process-layout">
+            <div class="buyer-process-content">
+                <div class="buyer-process-heading">
+                    <p class="eyebrow">Before You Complete Your Purchase</p>
+                    <h2>Three Essential Steps for Buyers.</h2>
+                    <p class="buyer-process-subcopy">
+                        Direct Purchase Only - Full Payment Required at Time of Sale. Review all applicable written documents with our {{ site.city }} team before purchase.
+                    </p>
+                </div>
+
+                <ol>
+                    <li>
+                        <span>01</span>
+                        <div>
+                            <h3>Confirm Vehicle Eligibility</h3>
+                            <p>Ask our team whether the policy applies to the specific stock number you are considering.</p>
+                        </div>
+                    </li>
+                    <li>
+                        <span>02</span>
+                        <div>
+                            <h3>Review the Written Terms</h3>
+                            <p>Read the Buyers Guide, coverage limits, conditions, exclusions, and claim or return procedures before signing.</p>
+                        </div>
+                    </li>
+                    <li>
+                        <span>03</span>
+                        <div>
+                            <h3>Retain Your Signed Documents</h3>
+                            <p>Keep your signed paperwork, starting mileage record, and dealership contact information with your vehicle files.</p>
+                        </div>
+                    </li>
+                </ol>
+            </div>
+
+            <aside class="buyer-process-panel" aria-label="Purchase paperwork checklist">
+                <p class="dealer-kicker">Document checklist</p>
+                <h3>What to review before signing</h3>
+                <ul class="buyer-checklist">
+                    <li v-for="item in checklistDocs" :key="item">
+                        <Icon name="check" />
+                        <span>{{ item }}</span>
+                    </li>
+                </ul>
+
+                <div class="buyer-panel-contact">
+                    <div>
+                        <span>Questions about a specific vehicle?</span>
+                        <a :href="`tel:${site.phone_tel}`" :data-track-source="isWarranty ? 'warranty' : 'guarantee'">
+                            <Icon name="phone" /> {{ site.phone }}
+                        </a>
+                    </div>
+                    <p>{{ site.address }} · {{ site.business_hours }}</p>
+                </div>
+
+                <div class="buyer-panel-actions">
+                    <button
+                        type="button"
+                        class="btn-primary"
+                        @click="openContactModal({ source: isWarranty ? 'warranty' : 'guarantee' })"
+                    >
+                        <span>Ask Our Team</span>
+                        <Icon name="arrow-right" />
+                    </button>
+                    <Link :href="companionLink.href" class="btn-outline-light">
+                        {{ companionLink.label }}
+                    </Link>
+                </div>
+            </aside>
+        </div>
+    </section>
 </template>

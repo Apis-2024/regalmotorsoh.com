@@ -46,7 +46,7 @@ final class VehicleImage extends Model
         }
 
         return Storage::disk('public')->exists($this->path)
-            ? Storage::url($this->path)
+            ? Storage::disk('public')->url($this->path)
             : asset('images/placeholders/product-placeholder.jpg');
     }
 }

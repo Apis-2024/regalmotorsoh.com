@@ -33,15 +33,9 @@ final class ImportRealVehicleInventoryCommand extends Command
 
     private ImageManager $imageManager;
 
-    public function __construct()
-    {
-        parent::__construct();
-
-        $this->imageManager = ImageManager::usingDriver(Driver::class);
-    }
-
     public function handle(): int
     {
+        $this->imageManager = ImageManager::usingDriver(Driver::class);
         $source = rtrim((string) $this->argument('source'), DIRECTORY_SEPARATOR);
 
         if (! File::isDirectory($source)) {
@@ -106,7 +100,7 @@ final class ImportRealVehicleInventoryCommand extends Command
                 return self::FAILURE;
             }
 
-            $stockNumber = 'A20'.str_pad((string) $prefix, 2, '0', STR_PAD_LEFT);
+            $stockNumber = 'MS'.str_pad((string) $prefix, 4, '0', STR_PAD_LEFT);
             $slug = Str::slug($vehicle['title'].'-'.$stockNumber);
             $quality = (int) $this->option('quality');
             $defaultPrice = (int) $this->option('default-price');
@@ -134,7 +128,7 @@ final class ImportRealVehicleInventoryCommand extends Command
                     'vehicle_model_id' => $model->id,
                     'name' => $vehicle['title'],
                     'slug' => $slug,
-                    'vin' => $vehicle['vin'],
+                    'vin' => null,
                     'year' => $vehicle['year'],
                     'price' => $defaultPrice,
                     'price_on_request' => $defaultPrice <= 0,

@@ -81,8 +81,8 @@ final class MetaReceiptContractTest extends TestCase
         // A receipt is an acknowledgement, not permission to originate a conversion.
         // It sends nothing even with no marketing consent or with Meta enabled.
         config(['services.meta.capi_enabled' => true, 'services.meta.pixel_id' => '123456789', 'services.meta.capi_access_token' => 'synthetic-test-token']);
-        $this->postJson('/capi.php', $event)->assertOk()->assertExactJson(['accepted' => true, 'event_id' => $id]);
-        $this->postJson('/capi.php', $event)->assertOk()->assertExactJson(['accepted' => true, 'event_id' => $id]);
+        $this->postJson('/capi.php', $event)->assertOk()->assertExactJson(['accepted' => true, 'event_id' => $id, 'delivered' => false]);
+        $this->postJson('/capi.php', $event)->assertOk()->assertExactJson(['accepted' => true, 'event_id' => $id, 'delivered' => false]);
         $submission->update(['owner_hash' => str_repeat('f', 64)]);
         $this->postJson('/capi.php', $event)->assertNotFound();
         Http::assertNothingSent();
@@ -91,10 +91,10 @@ final class MetaReceiptContractTest extends TestCase
     public function test_missing_capi_credentials_do_not_lose_a_confirmed_basin_lead(): void
     {
         Mail::fake();
-        config(['services.usebasin.endpoint' => 'https://usebasin.com/f/576863b9473a', 'services.meta.capi_enabled' => true, 'services.meta.pixel_id' => '123456789', 'services.meta.capi_access_token' => null]);
+        config(['services.usebasin.endpoint' => 'https://usebasin.com/f/000000000000', 'services.meta.capi_enabled' => true, 'services.meta.pixel_id' => '123456789', 'services.meta.capi_access_token' => null]);
         $id = (string) Str::uuid();
         $this->withCookie(PrivacyConsent::COOKIE, json_encode(['necessary' => true, 'analytics' => false, 'marketing' => true, 'policy_version' => PrivacyConsent::VERSION, 'updated_at' => now()->toIso8601String()]))
-            ->post('/contact', ['submission_id' => $id, 'first_name' => 'Synthetic', 'phone' => '8145550100'])
+            ->post('/contact', ['submission_id' => $id, 'first_name' => 'Synthetic', 'phone' => '8145550100', 'email' => 'synthetic@example.test', 'preferred_contact_language' => 'English'])
             ->assertSessionHasNoErrors()->assertSessionHas('success')->assertSessionHas('meta_event.event_id', $id);
         $this->assertDatabaseHas('lead_submissions', ['submission_id' => $id, 'status' => 'accepted']);
         $this->assertDatabaseCount('leads', 1);

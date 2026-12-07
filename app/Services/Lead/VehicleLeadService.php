@@ -35,14 +35,10 @@ final readonly class VehicleLeadService
             'status' => Lead::STATUS_NEW,
             'source' => 'vehicle_page',
             'payload' => [
+                'preferred_contact_language' => $data['preferred_contact_language'],
                 'vehicle_name' => $vehicle->name,
                 'vehicle_slug' => $vehicle->slug,
-                'vehicle_url' => url('/inventory/'.$vehicle->slug),
-                'vehicle_year' => $vehicle->year,
-                'vehicle_make' => $vehicle->make?->name,
-                'vehicle_model' => $vehicle->vehicleModel?->name,
                 'stock_number' => $vehicle->stock_number,
-                'vin' => $vehicle->vin,
             ],
         ]);
 

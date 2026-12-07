@@ -19,7 +19,6 @@ final readonly class LeadTrackingService
     public function track(Request $request, string $formType, array $leadData = []): array
     {
         $eventId = $leadData['event_id'] ?? (string) Str::uuid();
-        $contentId = filled($leadData['stock_number'] ?? null) ? $leadData['stock_number'] : ($leadData['vehicle_id'] ?? null);
 
         $this->metaCapiService->sendLead(
             request: $request,
@@ -31,18 +30,27 @@ final readonly class LeadTrackingService
             ],
         );
 
+        return $this->event($request, $eventId, $formType, $leadData);
+    }
+
+    public function event(Request $request, string $eventId, string $formType, array $leadData = []): array
+    {
+        $contentId = filled($leadData['stock_number'] ?? null) ? $leadData['stock_number'] : ($leadData['vehicle_id'] ?? null);
+
         return [
             'custom_data' => array_filter([
                 'content_ids' => $contentId !== null ? [(string) $contentId] : null,
                 'content_type' => $contentId !== null ? 'product' : null,
+                'content_name' => $leadData['content_name'] ?? null,
                 'value' => isset($leadData['value']) ? (float) $leadData['value'] : null,
                 'currency' => $leadData['currency'] ?? null,
             ], static fn ($value) => $value !== null),
             'event_name' => 'Lead',
             'event_id' => $eventId,
+            'meta_language_eligible' => ($leadData['preferred_contact_language'] ?? null) === 'English',
             'marketing_consent_at_event' => PrivacyConsent::allowsMarketing($request),
             'form_type' => $formType,
-            'lead_type' => $leadData['lead_type'] ?? 'form',
+            'lead_type' => $leadData['lead_type'] ?? ($formType === 'vehicle_inquiry' ? 'quote' : 'form'),
             'source' => $leadData['source'] ?? 'contact',
             'vehicle_id' => $leadData['vehicle_id'] ?? null,
             'vehicle_name' => $leadData['content_name'] ?? null,

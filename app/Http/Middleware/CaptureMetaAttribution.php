@@ -17,6 +17,11 @@ final class CaptureMetaAttribution
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
+        if ($request->header('Sec-GPC') === '1') {
+            foreach (['_fbp', '_fbc', ...self::KEYS] as $name) {
+                Cookie::queue(Cookie::forget($name));
+            }
+        }
         if ($request->is('privacy/consent') || ! PrivacyConsent::allowsMarketing($request)) {
             return $response;
         }

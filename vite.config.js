@@ -8,11 +8,12 @@ export default defineConfig({
         laravel({
             input: [
                 'resources/css/app.css',
+                'resources/css/regal.css',
                 'resources/js/app.js',
             ],
             refresh: true,
         }),
-        vue({template: {transformAssetUrls: {includeAbsolute: false}}}),
+        vue({ template: { transformAssetUrls: false } }),
         tailwindcss(),
     ],
     resolve: {

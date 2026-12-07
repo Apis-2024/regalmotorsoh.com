@@ -192,8 +192,8 @@ final class VehicleImportService
                 );
                 $record = Vehicle::query()->create([
                     'vehicle_make_id' => $make->id, 'vehicle_model_id' => $model->id,
-                    'name' => $vehicle['title'], 'slug' => $vehicle['slug'], 'stock_number' => 'SRC-'.$vehicle['source_id'],
-                    'vin' => $vehicle['vin'], 'year' => $vehicle['year'], 'price' => $vehicle['price'], 'price_on_request' => false,
+                    'name' => $vehicle['title'], 'slug' => $vehicle['slug'], 'stock_number' => 'MS'.str_pad((string) $vehicle['source_id'], 4, '0', STR_PAD_LEFT),
+                    'vin' => null, 'year' => $vehicle['year'], 'price' => $vehicle['price'], 'price_on_request' => false,
                     'mileage' => $vehicle['mileage'], 'condition' => Vehicle::CONDITION_USED,
                     'body_type' => $vehicle['body_type'], 'transmission' => $vehicle['transmission'],
                     'drivetrain' => $vehicle['drivetrain'], 'engine' => $vehicle['engine'], 'fuel_type' => $vehicle['fuel_type'],

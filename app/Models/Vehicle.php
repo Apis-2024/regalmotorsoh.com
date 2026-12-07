@@ -124,7 +124,7 @@ final class Vehicle extends Model
         }
 
         return Storage::disk('public')->exists($this->main_image)
-            ? Storage::url($this->main_image)
+            ? Storage::disk('public')->url($this->main_image)
             : asset('images/placeholders/product-placeholder.jpg');
     }
 
@@ -151,11 +151,11 @@ final class Vehicle extends Model
         $variantPath = str_replace('/large/', "/{$variant}/", $this->main_image);
 
         if (str_starts_with($this->main_image, 'images/')) {
-            return asset(is_file(public_path($variantPath)) ? $variantPath : $this->main_image);
+            return is_file(public_path($variantPath)) ? asset($variantPath) : $this->main_image_url;
         }
 
         if (Storage::disk('public')->exists($variantPath)) {
-            return Storage::url($variantPath);
+            return Storage::disk('public')->url($variantPath);
         }
 
         return $this->main_image_url;

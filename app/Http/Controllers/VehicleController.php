@@ -9,17 +9,24 @@ use App\Models\Vehicle;
 use App\Services\Lead\LeadSubmissionService;
 use App\Services\Lead\VehicleLeadService;
 use App\Support\LeadFormType;
+use App\Support\PublicVehicleCopy;
 use App\Support\VehicleDescriptionSanitizer;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 final class VehicleController extends Controller
 {
-    public function show(Vehicle $vehicle): Response
+    public function show(Request $request, Vehicle $vehicle): Response
     {
-        abort_unless($vehicle->is_active, 404);
-        abort_unless($vehicle->status === Vehicle::STATUS_AVAILABLE, 404);
+        $catalogPreview = $request->attributes->getBoolean('catalog_preview');
+        if ($catalogPreview) {
+            abort_unless($vehicle->stock_number === config('inventory.preview.stock_number'), 404);
+        } else {
+            abort_unless($vehicle->is_active, 404);
+            abort_unless($vehicle->status === Vehicle::STATUS_AVAILABLE, 404);
+        }
 
         $vehicle->load(['make', 'vehicleModel', 'images']);
 
@@ -29,12 +36,14 @@ final class VehicleController extends Controller
             ->where('vehicle_make_id', $vehicle->vehicle_make_id)
             ->where('is_active', true)
             ->where('status', Vehicle::STATUS_AVAILABLE)
+            ->when($catalogPreview, static fn ($query) => $query->whereRaw('1 = 0'))
             ->limit(3)
             ->get()
             ->map(static fn (Vehicle $relatedVehicle): array => [
                 'id' => $relatedVehicle->id,
                 'name' => $relatedVehicle->name,
                 'slug' => $relatedVehicle->slug,
+                'stock_number' => $relatedVehicle->stock_number,
                 'year' => $relatedVehicle->year,
                 'price' => $relatedVehicle->formatted_price,
                 'mileage' => $relatedVehicle->formatted_mileage,
@@ -42,15 +51,17 @@ final class VehicleController extends Controller
             ]);
 
         return Inertia::render('Inventory/Show', [
+            'catalogPreview' => $catalogPreview,
             'vehicle' => [
                 'id' => $vehicle->id,
                 'name' => $vehicle->name,
                 'slug' => $vehicle->slug,
                 'stock_number' => $vehicle->stock_number,
-                'vin' => $vehicle->vin,
+                'is_demo' => str_starts_with((string) $vehicle->stock_number, 'MS-DEMO-') || str_starts_with((string) $vehicle->stock_number, 'RG-DEMO-'),
                 'year' => $vehicle->year,
-                'price' => $vehicle->formatted_price,
+                'price' => str_starts_with((string) $vehicle->stock_number, 'RG-DEMO-') ? 'Not for sale' : $vehicle->formatted_price,
                 'raw_price' => $vehicle->price_on_request ? null : $vehicle->price,
+                'price_on_request' => $vehicle->price_on_request,
                 'mileage' => $vehicle->formatted_mileage,
                 'condition' => $vehicle->condition,
                 'body_type' => $vehicle->body_type,
@@ -71,14 +82,14 @@ final class VehicleController extends Controller
                     config('site.city'),
                     config('site.state'),
                 ),
-                'features' => $vehicle->features ?? [],
+                'features' => collect($vehicle->features ?? [])->filter(static fn ($feature): bool => ! PublicVehicleCopy::restricted(is_string($feature) ? $feature : json_encode($feature)))->values()->all(),
                 'main_image' => $vehicle->main_image_url,
                 'make' => $vehicle->make?->name,
                 'model' => $vehicle->vehicleModel?->name,
                 'images' => $vehicle->images
-                    ->map(static fn ($image): array => [
+                    ->map(fn ($image): array => [
                         'url' => $image->url,
-                        'alt' => $image->alt,
+                        'alt' => PublicVehicleCopy::clean($image->alt) ?: $vehicle->name,
                         'sort_order' => $image->sort_order,
                         'is_main' => $image->is_main,
                     ])
@@ -98,12 +109,9 @@ final class VehicleController extends Controller
             return sprintf('Pre-owned %s listed by %s in %s, %s.', $vehicleName, config('site.short_name'), config('site.city'), config('site.state'));
         }
 
-        $previousDealerText = '/(?:Msm Auto(?: LLC)?|Binghamton,?\s+NY|Marick Auto Sales|Delmar Auto Sale Inc\.?|Salisbury,?\s+MD|Meriden,?\s+CT|Delmar,?\s+MD)/i';
-        $plainCopy = strip_tags($copy);
-        $hasRetiredIdentity = collect(config('site.retired_identity_terms', []))
-            ->contains(fn (string $term): bool => $term !== '' && stripos($plainCopy, $term) !== false);
-        if (! $hasRetiredIdentity && preg_match($previousDealerText, $plainCopy) !== 1) {
-            return $copy;
+        $previousDealerText = '/(?:Msm Auto|msmauto\.com|Binghamton|Conklin Road|Southern York Motors|Marick Auto Sales|Delmar Auto Sale Inc\.?|Salisbury,?\s+MD|Meriden,?\s+CT|Delmar,?\s+MD)/i';
+        if (preg_match($previousDealerText, strip_tags($copy)) !== 1) {
+            return PublicVehicleCopy::clean($copy);
         }
 
         if (preg_match('/<(?:p|div|h[1-6]|ul|ol|li|a|strong|em|br|blockquote|table|thead|tbody|tr|th|td)\b[^>]*>/i', $copy) === 1) {

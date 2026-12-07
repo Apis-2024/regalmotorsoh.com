@@ -2,18 +2,13 @@ import '../css/app.css';
 
 import {createInertiaApp} from '@inertiajs/vue3';
 import {createApp, h} from 'vue';
-import SiteLayout from './Layouts/SiteLayout.vue';
-
-const appName = "Regal Motors";
 
 createInertiaApp({
-    title: (title) => title || appName,
+    title: (title) => title || document.title,
     resolve: (name) => {
-        const pages = import.meta.glob('./Pages/**/*.vue', {eager: true});
+        const pages = import.meta.glob(['./Pages/**/*.vue', '!./Pages/Finance.vue', '!./Pages/TradeIn.vue']);
 
-        const page = pages[`./Pages/${name}.vue`];
-        page.default.layout ??= SiteLayout;
-        return page;
+        return pages[`./Pages/${name}.vue`]();
     },
     setup({el, App, props, plugin}) {
         createApp({render: () => h(App, props)})

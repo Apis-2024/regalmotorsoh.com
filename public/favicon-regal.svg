@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88">
+  <rect width="88" height="88" rx="12" fill="#182b36"/>
+  <circle cx="44" cy="44" r="31" fill="#182b36" stroke="#d2bc90" stroke-width="2"/>
+  <circle cx="44" cy="44" r="24" fill="none" stroke="#d2bc90" stroke-width="1.4"/>
+  <circle cx="44" cy="44" r="18" fill="none" stroke="#a9854e" stroke-width="1.5"/>
+  <g fill="#d2bc90">
+    <path id="spoke" d="M41 41 39 28q5-3 10 0l-2 13Z"/>
+    <use href="#spoke" transform="rotate(72 44 44)"/>
+    <use href="#spoke" transform="rotate(144 44 44)"/>
+    <use href="#spoke" transform="rotate(216 44 44)"/>
+    <use href="#spoke" transform="rotate(288 44 44)"/>
+  </g>
+  <circle cx="44" cy="44" r="6.5" fill="#182b36" stroke="#d2bc90" stroke-width="2"/>
+  <circle cx="44" cy="44" r="2" fill="#d2bc90"/>
+</svg>

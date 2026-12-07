@@ -2,6 +2,7 @@
 .DS_Store
 .env
 .env.carsforlessct
+.env.deploy
 .env.backup
 .env.backup.*
 .env.identity-backup-*
@@ -17,7 +18,7 @@
 /.vscode
 /.zed
 /auth.json
-.aws
+/.aws
 /node_modules
 /public/build
 /public/fonts-manifest.dev.json
@@ -30,9 +31,6 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
-
-# Python deployment-test bytecode
+/artifacts
+/test-results
 __pycache__/
-
-# Local deployment configuration
-.env.deploy
